@@ -17,6 +17,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(DisplayRenderer.class)
 abstract class StrikeRendererMixin {
+    @org.spongepowered.asm.mixin.Unique
+    private final java.util.Map<Display,float[]> betterorbitalstrike$clocks = new java.util.WeakHashMap<>();
     @Inject(method = "extractRenderState(Lnet/minecraft/world/entity/Display;Lnet/minecraft/client/renderer/entity/state/DisplayEntityRenderState;F)V", at = @At("TAIL"))
     private void betterorbitalstrike$spin(Display entity, DisplayEntityRenderState state, float partialTick, CallbackInfo ci) {
         if (!(entity instanceof Display.ItemDisplay item) || item.itemRenderState() == null || state.renderState == null) return;
@@ -27,7 +29,7 @@ abstract class StrikeRendererMixin {
             case "ion_wave", "solar_wave" -> -.092f;
             case "ion_dial", "solar_dial" -> .077f;
             case "ion_core", "solar_core" -> -.135f;
-            case "arc_gate", "arc_seal", "arc_sphere", "arc_pent", "arc_hex", "arc_cross", "stab_mark", "stab_halo" -> .04f;
+            case "arc_gate", "arc_seal", "arc_stars", "arc_sphere", "arc_pent", "arc_hex", "arc_cross", "stab_mark", "stab_halo" -> .04f;
             default -> 0;
         };
         if (rate == 0) return;
@@ -36,7 +38,18 @@ abstract class StrikeRendererMixin {
         var scale = Platform.scale(base.transformation().get(1));
         float diameter = scale.x();
         float age = entity.tickCount + partialTick;
-        float remaining = Math.max(0, 1 - age / Math.max(1,scale.y()));
+        int duration = Math.round(scale.y());
+        if (scale.z() > 0) {
+            int sample = Math.round((scale.y()-duration)*1024);
+            float[] clock = betterorbitalstrike$clocks.computeIfAbsent(entity, key -> new float[3]);
+            if (sample != clock[0]) {
+                clock[0] = sample;
+                clock[1] = age;
+            }
+            // Interpolate between authoritative samples, never reverse or outrun a stalled server.
+            age = clock[2] = Math.max(clock[2],sample+Math.clamp(age-clock[1],0f,5f));
+        }
+        float remaining = Math.max(0, 1 - age / Math.max(1,duration));
         float size = diameter * (1 - .92f * remaining * remaining);
         int closeAt = (int)scale.z();
         float closing = Math.max(1, Math.round((scale.z()-closeAt)*100));
@@ -62,10 +75,10 @@ abstract class StrikeRendererMixin {
             turn.rotateX(.48f).rotateY(age*.32f);
         }
         if (model.getPath().equals("stab_mark")) size *= 1+.36f*(float)Math.sin(Math.PI*end);
-        boolean shell = model.getPath().equals("arc_sphere") || model.getPath().equals("arc_pent")
+        boolean shell = model.getPath().equals("arc_stars") || model.getPath().equals("arc_sphere") || model.getPath().equals("arc_pent")
                 || model.getPath().equals("arc_hex");
         Transformation transform = shell ? FieldShell.frame(Math.round(scale.y())-1,age)
-                : new Transformation(offset, turn, new Vector3f(size,1,size), null);
+                : new Transformation(offset, turn, new Vector3f(size, Math.min(size, 120),size), null);
         state.renderState = new Display.RenderState(t -> transform, base.billboardConstraints(),
                 base.brightnessOverride(), base.shadowRadius(), base.shadowStrength(), base.glowColorOverride());
     }

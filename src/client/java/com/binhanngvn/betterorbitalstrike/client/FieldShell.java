@@ -61,12 +61,28 @@ public final class FieldShell {
             float width=face.width*radius;
             return new Transformation(offset,orientation.mul(face.basis),new Vector3f(width,width*.20f,width),null);
         }
+        if (index>=35) return constellation(index-35,age,radius);
         // Three orbits, with different inclinations and radii. None shares a pole.
         int orbit=Math.clamp(index-32,0,2);
         float width=radius*(1.90f+.12f*orbit);
         var turn=new Quaternionf().rotateY(orbit*2.0944f+age*.009f)
                 .rotateX(.5f+orbit*.64f).rotateY(age*(orbit==1?-.021f:.016f));
-        return new Transformation(null,turn,new Vector3f(width,1,width),null);
+        return new Transformation(null,turn,new Vector3f(width,width*.62f,width),null);
+    }
+
+    // Each cloud is one baked mesh. Its stars move in an inclined orbit with a
+    // slow vertical drift and radial breathing, all bounded by the inner hull.
+    private static Transformation constellation(int i,float age,float radius) {
+        float phase = i*2.399963f;
+        float t = age*(.011f + (i%5)*.0023f);
+        float a = phase + ((i&1)==0 ? t : -t);
+        float distance = radius*(.19f + .20f*(i%3) + .055f*(float)Math.sin(t+phase));
+        var plane = new Quaternionf().rotateY(phase).rotateX(.36f + i*.39f);
+        var pos = new Vector3f(distance*(float)Math.cos(a),radius*.085f*(float)Math.sin(1.6f*t+phase),
+                distance*(float)Math.sin(a));
+        float span = radius*(.39f+.038f*(float)Math.sin(phase+t*1.7f));
+        return new Transformation(plane.transform(pos),plane.rotateZ(a).rotateY(t*1.3f),
+                new Vector3f(span),null);
     }
 
     private FieldShell() {}

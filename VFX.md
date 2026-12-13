@@ -27,6 +27,7 @@ Thêm tên sau `/betterorbitalstrike vfx`. Ví dụ `/betterorbitalstrike vfx ar
 | `arrows` | Bốn mũi tên lớn theo đường chéo |
 | `stab_wave` | Các điểm Stab lan từ ngoài vào tâm theo hình X |
 | `collapse` | Vòng trên và vòng dưới cùng thu lại, không có cầu phép |
+| `stars` | Chỉ xem 144 ngôi sao bay trong không gian 3D |
 | `sphere` | Cầu phép trong 30 giây, không gây sát thương |
 
 ## Từng lớp nhỏ

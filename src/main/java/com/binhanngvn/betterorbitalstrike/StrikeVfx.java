@@ -16,6 +16,16 @@ import org.joml.Vector3f;
 public final class StrikeVfx {
     public static final int FLIGHT = 24;
     private static class Ring extends Display.ItemDisplay {
+        private Vector3f timing;
+        @Override public void tick() {
+            super.tick();
+            // Send a clock sample every four ticks so clients cannot run ahead during a long blast.
+            if (timing != null && tickCount % 4 == 0 && tickCount < 512) {
+                var sample = new Vector3f(timing);
+                sample.y += tickCount / 1024f;
+                ((DisplayAccess)this).transformStrike(new Transformation(null,null,sample,null));
+            }
+        }
         Ring(ServerLevel world) { super(Platform.itemDisplay(), world); }
         @Override public boolean shouldBeSaved() { return false; }
     }
@@ -73,6 +83,7 @@ public final class StrikeVfx {
     }
 
     void sphere(ServerLevel world, BlockPos center) {
+        stars(world,center);
         // The client derives the 32 faces from an icosahedron. No shared polar axis.
         for (int i=0; i<35; i++) {
             String model = i<12 ? "arc_pent" : i<32 ? "arc_hex" : "arc_sphere";
@@ -81,11 +92,18 @@ public final class StrikeVfx {
         }
     }
 
+    void stars(ServerLevel world, BlockPos center) {
+        for (int i=0;i<12;i++) {
+            Ring cloud = layer(world,center,"arc_stars",1.5,96,36+i);
+            StrikeClock.after(world,ArcaneField.DURATION,cloud::discard);
+        }
+    }
+
     void timed(ServerLevel world, BlockPos center, String texture, double height,
                               int radius, int opening, int closeAt, int closing) {
         var ring = layer(world,center,texture,height,radius,opening);
-        ((DisplayAccess)ring).transformStrike(new Transformation(null, null,
-                new Vector3f(radius * 2.08f, opening, closeAt + closing / 100f), null));
+        ring.timing = new Vector3f(radius * 2.08f, opening, closeAt + closing / 100f);
+        ((DisplayAccess)ring).transformStrike(new Transformation(null, null, ring.timing, null));
         StrikeClock.after(world, closeAt+closing, ring::discard);
     }
 

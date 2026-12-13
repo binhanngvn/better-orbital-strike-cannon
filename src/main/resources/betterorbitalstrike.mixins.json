@@ -6,6 +6,7 @@
     "DragonDeathMixin",
     "FieldHealingMixin",
     "OrbitalTntMixin",
+    "BurstMixin",
     "TntPower",
     "DisplayAccess",
     "ItemDisplayAccess"

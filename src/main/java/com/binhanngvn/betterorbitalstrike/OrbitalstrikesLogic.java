@@ -16,6 +16,12 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.item.PrimedTnt;
 
 public class OrbitalstrikesLogic {
+    public static class StrikeTnt extends PrimedTnt {
+        StrikeTnt(ServerLevel world, double x, double y, double z, ServerPlayer owner) {
+            super(world,x,y,z,owner);
+        }
+    }
+
     private static void award(ServerLevel world, ServerPlayer player, String shot) {
         if (player == null) return;
         var id = Identifier.fromNamespaceAndPath("betterorbitalstrike", "first_" + shot);
@@ -41,7 +47,7 @@ public class OrbitalstrikesLogic {
                 for (int i = 0; i < 5; i++) {
                     double angle = i * Math.PI / 2 + (top - y) * Math.PI / 8;
                     double radius = i == 0 ? 0 : 1.85;
-                    var tnt = new PrimedTnt(world, target.getX() + .5 + radius * Math.cos(angle),
+                    var tnt = new StrikeTnt(world, target.getX() + .5 + radius * Math.cos(angle),
                             y, target.getZ() + .5 + radius * Math.sin(angle), player);
                     ((TntPower)tnt).betterorbitalstrike$power(4.95f);
                     tnt.setDeltaMovement(0, 0, 0);
@@ -157,7 +163,7 @@ public class OrbitalstrikesLogic {
         // At -3.2 blocks/tick TNT crosses its top face on tick 24.
         double y = center.getY() + 71.5;
         for (Drop drop : drops) {
-            var tnt = new PrimedTnt(world, drop.x, y, drop.z, player) {
+            var tnt = new StrikeTnt(world, drop.x, y, drop.z, player) {
                 // Earlier detonations must not throw the remaining drops out of their sectors.
                 @Override public boolean ignoreExplosion(Explosion explosion) { return true; }
             };

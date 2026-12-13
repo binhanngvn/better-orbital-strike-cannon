@@ -19,7 +19,7 @@ import net.minecraft.world.phys.Vec3;
 /** Preview sessions own displays only. No calls to gameplay, TNT or field creation. */
 final class VfxPreview {
     private static final String[] PARTS = {"all","stab_shot","nuke_shot","lawnuke_shot","nuke_clear",
-            "charge","portal","gate","seal","outer","arrows","stab_wave","collapse","sphere",
+            "charge","portal","gate","seal","outer","arrows","stab_wave","collapse","sphere","stars",
             "ion_rim","ion_wave","ion_dial","ion_core","solar_rim","solar_wave","solar_dial","solar_core",
             "stab_mark","stab_halo"};
     private static final Map<UUID,VfxPreview> sessions = new HashMap<>();
@@ -124,6 +124,7 @@ final class VfxPreview {
             case "outer","arrows" -> fx.timed(world,center,part.equals("outer")?"arc_seal":"arc_cross",1.5,96,16,StrikeVfx.COLLAPSE,StrikeVfx.CLOSE_TICKS);
             case "stab_wave" -> wave();
             case "collapse" -> { return sequence(false,false,false); }
+            case "stars" -> { fx.stars(world,center); return ArcaneField.DURATION; }
             case "sphere" -> { fx.sphere(world,center); return ArcaneField.DURATION; }
             case "stab_mark","stab_halo" -> { fx.timed(world,center,part,1.5,5,4,10,8); return 18; }
             default -> {

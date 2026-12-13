@@ -55,3 +55,12 @@ java {
     withSourcesJar()
 }
 jar { from('LICENSE') { rename { "LICENSE_${project.name}" } } }
+
+processResources {
+    inputs.file("tools/Relief.java")
+    doLast {
+        providers.exec {
+            commandLine new File(System.getProperty("java.home"), "bin/java"), "tools/Relief.java", destinationDir
+        }.result.get().assertNormalExitValue()
+    }
+}
