@@ -19,7 +19,7 @@ def api = [
 if (!api) throw new GradleException("Unknown target $mcVersion")
 def releaseJava = legacy ? 21 : 25
 apply plugin: legacy ? 'net.fabricmc.fabric-loom-remap' : 'net.fabricmc.fabric-loom'
-version = "1.3.0+${mcVersion}"
+version = "1.3.1+${mcVersion}"
 layout.buildDirectory = file("build/$mcVersion")
 
 loom {

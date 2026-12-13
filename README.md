@@ -2,9 +2,9 @@
 
 Fabric mod by binhanngvn. Use the rod items or the `/betterorbitalstrike` command to call a strike.
 
-## Installing 1.3.0
+## Installing 1.3.1
 
-Download one JAR from [GitHub Releases](https://github.com/binhanngvn/better-orbital-strike-cannon/releases) matching your exact Minecraft version. Install it with Fabric Loader 0.19.5 or later and the matching Fabric API on the client and server. Remove older copies of the mod first.
+Download [better-orbital-strike-cannon-1.3.1-1.21.11-26.x.jar](https://github.com/binhanngvn/better-orbital-strike-cannon/releases/download/v1.3.1/better-orbital-strike-cannon-1.3.1-1.21.11-26.x.jar). Fabric Loader selects the matching nested mod automatically. The five versions below are supported. Future 26.x versions require explicit support. Install it with Fabric Loader 0.19.5 or later and the matching Fabric API on the client and server. Remove older copies of the mod first.
 
 | Minecraft | Java runtime | Fabric API used to build |
 | --- | --- | --- |
@@ -30,7 +30,9 @@ Large strikes can still slow a server. Try them in a disposable world first.
 
 ## Building
 
-Use JDK 25 for Gradle. Choose a Minecraft version from the table. The default is 26.2.
+Use JDK 25 for Gradle. Run `python universal.py` with Python 3.9+ from the repository root to build all five variants and create the universal JAR under `build/`.
+
+To build just one variant, choose a Minecraft version from the table. The default is 26.2.
 
 ```sh
 ./gradlew build -Pmc=26.2
