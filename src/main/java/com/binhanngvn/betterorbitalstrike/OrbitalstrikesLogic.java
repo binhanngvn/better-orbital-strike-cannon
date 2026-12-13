@@ -43,19 +43,37 @@ public class OrbitalstrikesLogic {
         StrikeClock.after(world, 9, () -> {
             int top = Math.min(world.getMaxY(), Math.max(target.getY(), world.getHeight(
                     Heightmap.Types.MOTION_BLOCKING, target.getX(), target.getZ())));
-            for (int y = top; y >= world.getMinY(); y -= 2) {
-                for (int i = 0; i < 5; i++) {
-                    double angle = i * Math.PI / 2 + (top - y) * Math.PI / 8;
-                    double radius = i == 0 ? 0 : 1.85;
-                    var tnt = new StrikeTnt(world, target.getX() + .5 + radius * Math.cos(angle),
-                            y, target.getZ() + .5 + radius * Math.sin(angle), player);
-                    ((TntPower)tnt).betterorbitalstrike$power(4.95f);
-                    tnt.setDeltaMovement(0, 0, 0);
-                    tnt.setFuse(1);
-                    world.addFreshEntity(tnt);
-                }
+            // Delay spawning the lower bands so earlier blasts cannot displace waiting TNT.
+            int levels = (top-world.getMinY())/2+1;
+            int stride = Math.max((levels+5)/6, standalone ? 16 : 8);
+            for (int i=0;i<levels;i+=stride) {
+                int start=top-i*2, stop=Math.max(world.getMinY()-1,start-stride*2);
+                Runnable band=() -> stabBand(world,target,player,top,start,stop);
+                if (i==0) band.run();
+                else StrikeClock.after(world,i/stride,band);
             }
         });
+    }
+
+    private static void stabBand(ServerLevel world, BlockPos target, ServerPlayer player, int top, int start, int stop) {
+        for (int y = start; y > stop; y -= 2) {
+            for (int i = 0; i < 5; i++) {
+                double angle = i * Math.PI / 2 + (top - y) * Math.PI / 8;
+                double radius = i == 0 ? 0 : 1.85;
+                var tnt = new StrikeTnt(world, target.getX() + .5 + radius * Math.cos(angle),
+                        y, target.getZ() + .5 + radius * Math.sin(angle), player);
+                ((TntPower)tnt).betterorbitalstrike$power(4.95f);
+                tnt.setDeltaMovement(0, 0, 0);
+                tnt.setFuse(1);
+                world.addFreshEntity(tnt);
+            }
+        }
+    }
+
+    static int spread(int count,long averageNanos) {
+        // Bound the final delay and choose the size once so the portal stays in sync.
+        int perTick = averageNanos >= 40_000_000 ? 56 : averageNanos >= 22_000_000 ? 80 : 112;
+        return (count-1)/perTick;
     }
 
     public static void spawnNuke(ServerLevel world, BlockPos center, ServerPlayer player) {
@@ -146,22 +164,24 @@ public class OrbitalstrikesLogic {
         for (int tick = 20; tick <= (clear ? 200 : 60); tick += 20) {
             StrikeClock.after(world, tick, () -> hold(world, chunks));
         }
+        int spread = spread(drops.size(),world.getServer().getAverageTickTimeNanos());
         if (clear) {
             award(world, player, "lawnuke_shot");
-            StrikeVfx.LIVE.portal(world, center.above(72));
-            StrikeClock.after(world, 16, () -> release(world, center, player, drops));
-            StrikeClock.after(world, StrikeVfx.SEAL_DELAY,
+            StrikeVfx.LIVE.portal(world, center.above(72),spread);
+            StrikeClock.after(world, 16, () -> release(world, center, player, drops,spread));
+            StrikeClock.after(world, StrikeVfx.SEAL_DELAY+spread,
                     () -> OrbitalStrikes.spawnStabRingWave(world, center, player));
         } else {
-            StrikeVfx.LIVE.show(world, center, radius, StrikeVfx.FLIGHT + 20);
-            release(world, center, player, drops);
+            StrikeVfx.LIVE.show(world, center, radius, spread);
+            release(world, center, player, drops,spread);
         }
     }
 
-    private static void release(ServerLevel world, BlockPos center, ServerPlayer player, List<Drop> drops) {
-        // The clicked block defines a single horizontal release plane and a common fuse.
+    private static void release(ServerLevel world, BlockPos center, ServerPlayer player, List<Drop> drops,int spread) {
+        // The clicked block defines a single horizontal release plane and a common first detonation.
         // At -3.2 blocks/tick TNT crosses its top face on tick 24.
         double y = center.getY() + 71.5;
+        int i=0;
         for (Drop drop : drops) {
             var tnt = new StrikeTnt(world, drop.x, y, drop.z, player) {
                 // Earlier detonations must not throw the remaining drops out of their sectors.
@@ -169,7 +189,7 @@ public class OrbitalstrikesLogic {
             };
             ((TntPower)tnt).betterorbitalstrike$power(6f);
             tnt.addTag("betterorbitalstrike.falling");
-            tnt.setFuse(StrikeVfx.FLIGHT + 20);
+            tnt.setFuse(StrikeVfx.FLIGHT + 20 + i++ * (spread+1) / drops.size());
             tnt.setDeltaMovement(0, -3.2, 0);
             world.addFreshEntity(tnt);
         }

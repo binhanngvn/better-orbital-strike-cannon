@@ -36,7 +36,9 @@ public final class StrikeVfx {
     }
 
     static final int SEAL_DELAY = 16 + FLIGHT + 12;
-    static final int COLLAPSE = 96;
+    public static final int DISSOLVE = 576;
+    static final int PREVIEW_SPREAD = 16;
+    static final int COLLAPSE = 101;
     static final int CLOSE_TICKS = 13;
     public static final int PORTAL_CLOSE = SEAL_DELAY + COLLAPSE;
     static final int CHARGE = 51;
@@ -50,11 +52,11 @@ public final class StrikeVfx {
 
     StrikeVfx(java.util.List<Display> tracked) { this.tracked = tracked; }
 
-    void show(ServerLevel world, BlockPos center, int radius, int ticks) {
+    void show(ServerLevel world, BlockPos center, int radius, int spread) {
         String theme = radius > 50 ? "solar" : "ion";
         String[] parts = {"rim", "wave", "dial", "core"};
         for (int i = 0; i < parts.length; i++) {
-            timed(world, center, theme + "_" + parts[i], 1.24+i*.08, radius, FLIGHT, ticks, 8);
+            timed(world, center, theme + "_" + parts[i], 1.24+i*.08, radius, FLIGHT, FLIGHT+20, Math.max(8,spread+3));
         }
     }
 
@@ -69,10 +71,10 @@ public final class StrikeVfx {
         timed(world, center, "solar_core", 1.48, 42, 46, 46, 5);
     }
 
-    void portal(ServerLevel world, BlockPos center) {
+    void portal(ServerLevel world, BlockPos center, int spread) {
         int i = 0;
         for (String part : new String[]{"solar_rim","solar_wave","solar_dial","solar_core"}) {
-            timed(world, center, part, 1.48 + i++ * .05, 96, 16, PORTAL_CLOSE, CLOSE_TICKS);
+            timed(world, center, part, 1.48 + i++ * .05, 96, 16, PORTAL_CLOSE+spread, CLOSE_TICKS);
         }
         timed(world, center, "arc_gate", 1.2, 96, 14, 18, 12);
     }
@@ -88,14 +90,30 @@ public final class StrikeVfx {
         for (int i=0; i<35; i++) {
             String model = i<12 ? "arc_pent" : i<32 ? "arc_hex" : "arc_sphere";
             Ring ring = layer(world,center,model,1.5,96,i+1);
-            StrikeClock.after(world, ArcaneField.DURATION, ring::discard);
+            dissolve(world,center,ring,i);
         }
     }
 
     void stars(ServerLevel world, BlockPos center) {
         for (int i=0;i<12;i++) {
             Ring cloud = layer(world,center,"arc_stars",1.5,96,36+i);
-            StrikeClock.after(world,ArcaneField.DURATION,cloud::discard);
+            dissolve(world,center,cloud,35+i);
+        }
+    }
+
+    private void dissolve(ServerLevel world,BlockPos center,Ring source,int index) {
+        int split = DISSOLVE + index%6;
+        StrikeClock.after(world,split,() -> {
+            if (source.isRemoved()) return; // preview stopped
+            source.discard();
+            fragments(world,center,index,ArcaneField.DURATION-split);
+        });
+    }
+
+    void fragments(ServerLevel world,BlockPos center,int index,int life) {
+        for(int copy=0;copy<(index>=35?2:1);copy++){
+            Ring group=layer(world,center,index>=35?"arc_sparks":"arc_shards",1.5,96,index+1+copy*12);
+            StrikeClock.after(world,life,group::discard);
         }
     }
 

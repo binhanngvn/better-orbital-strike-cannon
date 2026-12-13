@@ -18,11 +18,11 @@ Download [better-orbital-strike-cannon-1.3.0-1.21.11-26.x.jar](https://github.co
 
 | Shot | Effect |
 | --- | --- |
-| Stab | Charges for 10 ticks (0.5 seconds at 20 TPS). The central shaft has four alternating side drops every two blocks. |
+| Stab | Charges for 10 ticks (0.5 seconds at 20 TPS). The shaft opens in up to six successive bands. The central shaft has four alternating side drops every two blocks. |
 | Nuke | 661 TNT across a disk with a 50-block radius. |
 | LawNuke | 1,887 TNT across a disk with a 96-block radius. |
 
-Both patterns use a single release height based on the selected block. All TNT shares a 44-tick fuse. On flat ground, impact occurs on tick 24 and detonation follows 20 ticks later. On slopes, some drops can detonate above the ground. The four animated layers contract on detonation. Temporary chunk tickets keep the strike area active during the drop. Terrain loading times out after 400 ticks.
+Both patterns use a single release height based on the selected block. On flat ground, impact occurs on tick 24. Detonation starts 20 ticks later and moves outward. Before release, average server tick time determines the batch size. Nuke uses 6, 9 or 12 ticks and LawNuke uses 17, 24 or 34 ticks. Each TNT retains its original power. The timing can affect terrain and entity interactions. On slopes, some drops can detonate above the ground. The four animated layers contract on detonation. Temporary chunk tickets keep the strike area active during the drop. Terrain loading times out after 400 ticks.
 
 Nuke Clear raises a spinning core, plays a harmless burst and opens an overhead portal. The portal releases LawNuke, followed by four inward-moving lines of Stab strikes. A rotating ground seal collapses into a 96-block-radius magic field lasting 600 ticks. While inside, players receive the ?????? effect, take 2 points of magic damage every 20 ticks and receive only 10% of normal healing. Leaving restores normal healing immediately.
 
@@ -41,5 +41,7 @@ To build just one variant, choose a Minecraft version from the table. The defaul
 On Windows use `gradlew.bat build -Pmc=26.2`. The distributable is under `build/<version>/libs/`. Skip the sources JAR.
 
 ## Visual previews
+
+All layers use solid meshes. The shell and inner stars break into smaller stars during the final 24 ticks of the field. Use `/betterorbitalstrike vfx shards` for the breakup alone.
 
 Use `/betterorbitalstrike vfx all` for the full sequence, `/betterorbitalstrike vfx list` for the available parts or `/betterorbitalstrike vfx stop` to cancel your current preview. Use Tab to select a part. An optional block position follows the part name. Previews are visible to nearby players and spawn displays only. See the [Vietnamese command guide](VFX.md).

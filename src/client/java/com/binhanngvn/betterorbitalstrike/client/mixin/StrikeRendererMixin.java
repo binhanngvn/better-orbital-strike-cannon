@@ -29,7 +29,7 @@ abstract class StrikeRendererMixin {
             case "ion_wave", "solar_wave" -> -.092f;
             case "ion_dial", "solar_dial" -> .077f;
             case "ion_core", "solar_core" -> -.135f;
-            case "arc_gate", "arc_seal", "arc_stars", "arc_sphere", "arc_pent", "arc_hex", "arc_cross", "stab_mark", "stab_halo" -> .04f;
+            case "arc_gate", "arc_seal", "arc_stars", "arc_sparks", "arc_shards", "arc_sphere", "arc_pent", "arc_hex", "arc_cross", "stab_mark", "stab_halo" -> .04f;
             default -> 0;
         };
         if (rate == 0) return;
@@ -49,6 +49,15 @@ abstract class StrikeRendererMixin {
             // Interpolate between authoritative samples, never reverse or outrun a stalled server.
             age = clock[2] = Math.max(clock[2],sample+Math.clamp(age-clock[1],0f,5f));
         }
+        switch (model.getPath()) {
+            case "arc_shards","arc_sparks","arc_stars","arc_pent","arc_hex","arc_sphere" -> {
+                boolean split=model.getPath().equals("arc_shards") || model.getPath().equals("arc_sparks");
+                Transformation frame=split?FieldShell.fragments(duration-1,age):FieldShell.frame(duration-1,age);
+                state.renderState=new Display.RenderState(t -> frame,base.billboardConstraints(),
+                        base.brightnessOverride(),base.shadowRadius(),base.shadowStrength(),base.glowColorOverride());
+                return;
+            }
+        }
         float remaining = Math.max(0, 1 - age / Math.max(1,duration));
         float size = diameter * (1 - .92f * remaining * remaining);
         int closeAt = (int)scale.z();
@@ -67,7 +76,7 @@ abstract class StrikeRendererMixin {
         };
         var turn = new Quaternionf().rotateY(angle);
         var offset = new Vector3f();
-        if (closeAt == StrikeVfx.PORTAL_CLOSE && model.getPath().startsWith("solar_"))
+        if (closeAt >= StrikeVfx.PORTAL_CLOSE && model.getPath().startsWith("solar_"))
             offset.y = -72*collapse;
         if (model.getPath().equals("stab_halo")) {
             float approach = Math.max(0,1-age/10);
@@ -75,10 +84,7 @@ abstract class StrikeRendererMixin {
             turn.rotateX(.48f).rotateY(age*.32f);
         }
         if (model.getPath().equals("stab_mark")) size *= 1+.36f*(float)Math.sin(Math.PI*end);
-        boolean shell = model.getPath().equals("arc_stars") || model.getPath().equals("arc_sphere") || model.getPath().equals("arc_pent")
-                || model.getPath().equals("arc_hex");
-        Transformation transform = shell ? FieldShell.frame(Math.round(scale.y())-1,age)
-                : new Transformation(offset, turn, new Vector3f(size, Math.min(size, 120),size), null);
+        Transformation transform = new Transformation(offset, turn, new Vector3f(size, Math.min(size, 120),size), null);
         state.renderState = new Display.RenderState(t -> transform, base.billboardConstraints(),
                 base.brightnessOverride(), base.shadowRadius(), base.shadowStrength(), base.glowColorOverride());
     }

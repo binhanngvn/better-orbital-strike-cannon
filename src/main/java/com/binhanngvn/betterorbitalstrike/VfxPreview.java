@@ -19,7 +19,7 @@ import net.minecraft.world.phys.Vec3;
 /** Preview sessions own displays only. No calls to gameplay, TNT or field creation. */
 final class VfxPreview {
     private static final String[] PARTS = {"all","stab_shot","nuke_shot","lawnuke_shot","nuke_clear",
-            "charge","portal","gate","seal","outer","arrows","stab_wave","collapse","sphere","stars",
+            "charge","portal","gate","seal","outer","arrows","stab_wave","collapse","sphere","stars","shards",
             "ion_rim","ion_wave","ion_dial","ion_core","solar_rim","solar_wave","solar_dial","solar_core",
             "stab_mark","stab_halo"};
     private static final Map<UUID,VfxPreview> sessions = new HashMap<>();
@@ -95,12 +95,12 @@ final class VfxPreview {
     private int sequence(boolean charge, boolean wave, boolean sphere) {
         int sky = charge ? StrikeVfx.CHARGE : 0;
         if (charge) fx.charge(world,center);
-        after(sky, () -> fx.portal(world,center.above(72)));
-        after(sky+StrikeVfx.SEAL_DELAY, () -> {
+        after(sky, () -> fx.portal(world,center.above(72),StrikeVfx.PREVIEW_SPREAD));
+        after(sky+StrikeVfx.SEAL_DELAY+StrikeVfx.PREVIEW_SPREAD, () -> {
             fx.seal(world,center);
             if (wave) wave();
         });
-        int burst = sky+StrikeVfx.PORTAL_CLOSE+StrikeVfx.CLOSE_TICKS;
+        int burst = sky+StrikeVfx.PORTAL_CLOSE+StrikeVfx.PREVIEW_SPREAD+StrikeVfx.CLOSE_TICKS;
         if (sphere) after(burst, () -> fx.sphere(world,center));
         return burst + (sphere ? ArcaneField.DURATION : 0);
     }
@@ -109,21 +109,27 @@ final class VfxPreview {
         switch (part) {
             case "all" -> {
                 fx.stab(world,center,true);
-                after(26, () -> fx.show(world,center,50,44));
-                after(86, () -> fx.show(world,center,96,44));
-                after(146, () -> sequence(true,true,true));
-                return 146 + StrikeVfx.CHARGE + StrikeVfx.PORTAL_CLOSE + StrikeVfx.CLOSE_TICKS + ArcaneField.DURATION;
+                after(26, () -> fx.show(world,center,50,5));
+                after(86, () -> fx.show(world,center,96,StrikeVfx.PREVIEW_SPREAD));
+                after(156, () -> sequence(true,true,true));
+                return 156 + StrikeVfx.CHARGE + StrikeVfx.PORTAL_CLOSE+StrikeVfx.PREVIEW_SPREAD + StrikeVfx.CLOSE_TICKS + ArcaneField.DURATION;
             }
             case "stab_shot" -> { fx.stab(world,center,true); return 18; }
-            case "nuke_shot","lawnuke_shot" -> { fx.show(world,center,part.equals("nuke_shot") ? 50 : 96,44); return 52; }
+            case "nuke_shot","lawnuke_shot" -> { boolean small=part.equals("nuke_shot");
+                fx.show(world,center,small ? 50 : 96,small ? 5 : StrikeVfx.PREVIEW_SPREAD);
+                return small ? 52 : 47+StrikeVfx.PREVIEW_SPREAD; }
             case "nuke_clear" -> { return sequence(true,true,true); }
             case "charge" -> { fx.charge(world,center); return StrikeVfx.CHARGE; }
-            case "portal" -> { fx.portal(world,center.above(72)); return StrikeVfx.PORTAL_CLOSE+StrikeVfx.CLOSE_TICKS; }
+            case "portal" -> { fx.portal(world,center.above(72),StrikeVfx.PREVIEW_SPREAD); return StrikeVfx.PORTAL_CLOSE+StrikeVfx.PREVIEW_SPREAD+StrikeVfx.CLOSE_TICKS; }
             case "gate" -> { fx.timed(world,center,"arc_gate",1.2,96,14,18,12); return 30; }
             case "seal" -> fx.seal(world,center);
             case "outer","arrows" -> fx.timed(world,center,part.equals("outer")?"arc_seal":"arc_cross",1.5,96,16,StrikeVfx.COLLAPSE,StrikeVfx.CLOSE_TICKS);
             case "stab_wave" -> wave();
             case "collapse" -> { return sequence(false,false,false); }
+            case "shards" -> {
+                for (int i=0;i<47;i++) fx.fragments(world,center,i,24-i%6);
+                return 24;
+            }
             case "stars" -> { fx.stars(world,center); return ArcaneField.DURATION; }
             case "sphere" -> { fx.sphere(world,center); return ArcaneField.DURATION; }
             case "stab_mark","stab_halo" -> { fx.timed(world,center,part,1.5,5,4,10,8); return 18; }

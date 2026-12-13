@@ -14,7 +14,7 @@ abstract class OrbitalTntMixin {
         if (!tnt.level().isClientSide() && tnt.onGround() && tnt.removeTag("betterorbitalstrike.falling")) {
             tnt.setDeltaMovement(0, 0, 0);
             tnt.setNoGravity(true);
-            if (tnt.getFuse() > 44) tnt.setFuse(20); // Legacy saves with long fuses.
+            if (tnt.getFuse() > 77) tnt.setFuse(20); // Legacy saves with long fuses.
         }
     }
 }

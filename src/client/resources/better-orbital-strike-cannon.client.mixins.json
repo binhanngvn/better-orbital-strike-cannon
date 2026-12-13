@@ -3,6 +3,7 @@
 	"package": "com.binhanngvn.betterorbitalstrike.client.mixin",
 	"compatibilityLevel": "JAVA_21",
 	"client": [
+		"FieldCullingMixin",
 		"StrikeRendererMixin"
 	],
 	"injectors": {
