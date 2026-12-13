@@ -14,7 +14,7 @@ public class OrbitalStrikes {
             StrikeClock.after(level, step * 6, () -> {
                 for (int x : new int[]{-offset, offset}) {
                     for (int z : new int[]{-offset, offset}) {
-                        OrbitalstrikesLogic.spawnStabStrike(level, center.offset(x, 0, z), player);
+                        OrbitalstrikesLogic.stab(level, center.offset(x, 0, z), player, false);
                     }
                 }
             });

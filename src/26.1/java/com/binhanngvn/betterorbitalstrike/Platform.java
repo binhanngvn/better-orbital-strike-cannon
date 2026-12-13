@@ -4,7 +4,11 @@ import net.minecraft.world.entity.Display;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.item.CreativeModeTab;
 
-final class Platform {
+public final class Platform {
+    public static org.joml.Vector3fc scale(com.mojang.math.Transformation transform) {
+        return transform.scale();
+    }
+
     static EntityType<Display.ItemDisplay> itemDisplay() {
         return EntityType.ITEM_DISPLAY;
     }

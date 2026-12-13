@@ -11,29 +11,30 @@ import net.minecraft.util.Brightness;
 import net.minecraft.world.entity.Display;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
-final class StrikeVfx {
+public final class StrikeVfx {
+    public static final int FLIGHT = 24;
     private static class Ring extends Display.ItemDisplay {
         Ring(ServerLevel world) { super(Platform.itemDisplay(), world); }
         @Override public boolean shouldBeSaved() { return false; }
     }
 
+    static Runnable waiting(ServerLevel world, BlockPos center, int radius) {
+        Ring preview = layer(world, center, radius > 70 ? "solar_core" : "ion_core", 1.48, 9, 3);
+        return preview::discard;
+    }
+
     static void show(ServerLevel world, BlockPos center, int radius, int ticks) {
-        boolean stab = radius <= 5;
-        String theme = radius > 70 ? "solar" : "ion";
-        layer(world, center, theme + "_rim", 1.24, ticks, radius, stab ? 1 : .86f, stab ? .18f : 1, .62f);
-        layer(world, center, theme + "_dial", 1.32, ticks, radius, .7f, 1, -1.32f);
-        layer(world, center, theme + "_wave", 1.4, ticks, radius, stab ? .9f : .03f, stab ? .08f : 1, 1.9f);
+        String theme = radius > 50 ? "solar" : "ion";
+        String[] parts = {"rim", "wave", "dial", "core"};
+        for (int i = 0; i < parts.length; i++) {
+            Ring ring = layer(world, center, theme + "_" + parts[i], 1.24 + i * .08, radius, radius == 50 || radius == 96 ? FLIGHT : ticks);
+            StrikeClock.after(world, ticks, ring::discard);
+        }
     }
 
-    private static Transformation frame(float diameter, float angle) {
-        return new Transformation(null, new Quaternionf().rotateY(angle), new Vector3f(diameter, 1, diameter), null);
-    }
-
-    private static void layer(ServerLevel world, BlockPos center, String texture, double height, int ticks,
-                              int radius, float from, float to, float turn) {
+    private static Ring layer(ServerLevel world, BlockPos center, String texture, double height, int radius, int duration) {
         var ring = new Ring(world);
         ring.setPos(center.getX() + .5, center.getY() + height, center.getZ() + .5);
         var item = new ItemStack(Items.PAPER);
@@ -43,13 +44,9 @@ final class StrikeVfx {
         access.lightStrike(Brightness.FULL_BRIGHT);
         access.rangeStrike(4f);
         float diameter = radius * 2.08f;
-        access.transformStrike(frame(diameter * from, 0));
-        if (!world.addFreshEntity(ring)) return;
-        StrikeClock.after(world, 2, () -> {
-            access.animateStrike(ticks - 2);
-            access.startStrike(0);
-            access.transformStrike(frame(diameter * to, turn));
-        });
-        StrikeClock.after(world, ticks, ring::discard);
+        // The model lies in the XZ plane. Its unused Y scale carries the opening time.
+        access.transformStrike(new Transformation(null, null, new Vector3f(diameter, duration, diameter), null));
+        world.addFreshEntity(ring);
+        return ring;
     }
 }

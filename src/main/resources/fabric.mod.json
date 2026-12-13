@@ -23,7 +23,8 @@
         ]
     },
     "mixins": [
-        "betterorbitalstrike.mixins.json"
+        "betterorbitalstrike.mixins.json",
+        {"config": "better-orbital-strike-cannon.client.mixins.json", "environment": "client"}
     ],
     "depends": {
         "fabricloader": ">=0.19.5",

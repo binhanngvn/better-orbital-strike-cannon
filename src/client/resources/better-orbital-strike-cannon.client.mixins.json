@@ -1,9 +1,9 @@
 {
 	"required": true,
 	"package": "com.binhanngvn.betterorbitalstrike.client.mixin",
-	"compatibilityLevel": "JAVA_25",
+	"compatibilityLevel": "JAVA_21",
 	"client": [
-		"ExampleClientMixin"
+		"StrikeRendererMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1
