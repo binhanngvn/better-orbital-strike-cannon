@@ -4,6 +4,7 @@
   "compatibilityLevel": "JAVA_21",
   "mixins": [
     "DragonDeathMixin",
+    "FieldHealingMixin",
     "OrbitalTntMixin",
     "TntPower",
     "DisplayAccess",

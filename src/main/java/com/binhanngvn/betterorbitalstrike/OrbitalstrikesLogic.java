@@ -27,23 +27,23 @@ public class OrbitalstrikesLogic {
         stab(world, target, player, true);
     }
 
-    static void stab(ServerLevel world, BlockPos target, ServerPlayer player, boolean wide) {
+    static void stab(ServerLevel world, BlockPos target, ServerPlayer player, boolean standalone) {
         award(world, player, "stab_shot");
         // The shaft may straddle a chunk boundary outside player simulation range.
         world.getChunkSource().addTicketWithRadius(TicketType.ENDER_PEARL,
                 new ChunkPos(target.getX() >> 4, target.getZ() >> 4), 3);
-        StrikeVfx.show(world, target, 6, 10);
+        if (standalone) StrikeVfx.show(world, target, 5, 10);
         // One tick belongs to the primed entity itself.
         StrikeClock.after(world, 9, () -> {
             int top = Math.min(world.getMaxY(), Math.max(target.getY(), world.getHeight(
                     Heightmap.Types.MOTION_BLOCKING, target.getX(), target.getZ())));
             for (int y = top; y >= world.getMinY(); y -= 2) {
-                for (int i = 0; i < (wide ? 5 : 1); i++) {
+                for (int i = 0; i < 5; i++) {
                     double angle = i * Math.PI / 2 + (top - y) * Math.PI / 8;
-                    double radius = i == 0 ? 0 : 2.2;
+                    double radius = i == 0 ? 0 : 1.85;
                     var tnt = new PrimedTnt(world, target.getX() + .5 + radius * Math.cos(angle),
                             y, target.getZ() + .5 + radius * Math.sin(angle), player);
-                    ((TntPower)tnt).betterorbitalstrike$power(wide ? 5.25f : 6f);
+                    ((TntPower)tnt).betterorbitalstrike$power(4.95f);
                     tnt.setDeltaMovement(0, 0, 0);
                     tnt.setFuse(1);
                     world.addFreshEntity(tnt);
@@ -54,17 +54,17 @@ public class OrbitalstrikesLogic {
 
     public static void spawnNuke(ServerLevel world, BlockPos center, ServerPlayer player) {
         award(world, player, "nuke_shot");
-        rain(world, center, player, 50, 16);
+        rain(world, center, player, 50, 14, false);
     }
 
     public static void spawnLawnuke(ServerLevel world, BlockPos center, ServerPlayer player) {
         award(world, player, "lawnuke_shot");
-        rain(world, center, player, 96, 28);
+        rain(world, center, player, 96, 24, false);
     }
 
     private record Drop(double x, double z) {}
 
-    private static void rain(ServerLevel world, BlockPos center, ServerPlayer player, int radius, int rings) {
+    static void rain(ServerLevel world, BlockPos center, ServerPlayer player, int radius, int rings, boolean clear) {
         List<Drop> drops = new ArrayList<>();
         Set<ChunkPos> chunks = new HashSet<>();
         double cx = center.getX() + .5, cz = center.getZ() + .5;
@@ -109,19 +109,25 @@ public class OrbitalstrikesLogic {
             }
             previous = start;
         }
-        prepare(world, center, player, radius, drops, chunks, 0, null);
+        if (clear) {
+            hold(world, chunks);
+            StrikeClock.after(world, 24, () -> hold(world, chunks));
+            StrikeClock.after(world, 51, () -> prepare(world, center, player, radius, drops, chunks, 0, null, true));
+        } else {
+            prepare(world, center, player, radius, drops, chunks, 0, null, false);
+        }
     }
 
     private static void prepare(ServerLevel world, BlockPos center, ServerPlayer player, int radius,
-                                List<Drop> drops, Set<ChunkPos> chunks, int waited, Runnable stopPreview) {
+                                List<Drop> drops, Set<ChunkPos> chunks, int waited, Runnable stopPreview, boolean clear) {
         // A radius of two enables entity ticking in the ticket's own chunk.
         // Vanilla expires these tickets after 40 ticks, including on an aborted strike.
         if (waited % 20 == 0) hold(world, chunks);
         for (ChunkPos chunk : chunks) {
             if (!world.isPositionEntityTicking(new BlockPos(chunk.getMinBlockX(), center.getY(), chunk.getMinBlockZ()))) {
                 if (waited < 400) {
-                    Runnable stop = stopPreview == null ? StrikeVfx.waiting(world, center, radius) : stopPreview;
-                    StrikeClock.after(world, 2, () -> prepare(world, center, player, radius, drops, chunks, waited + 2, stop));
+                    Runnable stop = stopPreview == null ? StrikeVfx.waiting(world, clear ? center.above(72) : center, radius) : stopPreview;
+                    StrikeClock.after(world, 2, () -> prepare(world, center, player, radius, drops, chunks, waited + 2, stop, clear));
                 } else {
                     if (stopPreview != null) stopPreview.run();
                     if (player == null) return;
@@ -131,22 +137,33 @@ public class OrbitalstrikesLogic {
             }
         }
         if (stopPreview != null) stopPreview.run();
-        for (int tick = 20; tick <= 100; tick += 20) {
+        for (int tick = 20; tick <= (clear ? 200 : 60); tick += 20) {
             StrikeClock.after(world, tick, () -> hold(world, chunks));
         }
-        StrikeVfx.show(world, center, radius, StrikeVfx.FLIGHT + 20);
+        if (clear) {
+            award(world, player, "lawnuke_shot");
+            StrikeVfx.portal(world, center.above(72));
+            StrikeClock.after(world, 16, () -> release(world, center, player, drops));
+            StrikeClock.after(world, 16 + StrikeVfx.FLIGHT + 12,
+                    () -> OrbitalStrikes.spawnStabRingWave(world, center, player));
+        } else {
+            StrikeVfx.show(world, center, radius, StrikeVfx.FLIGHT + 20);
+            release(world, center, player, drops);
+        }
+    }
+
+    private static void release(ServerLevel world, BlockPos center, ServerPlayer player, List<Drop> drops) {
+        // The clicked block defines a single horizontal release plane and a common fuse.
+        // At -3.2 blocks/tick TNT crosses its top face on tick 24.
+        double y = center.getY() + 71.5;
         for (Drop drop : drops) {
-            int surface = world.getHeight(Heightmap.Types.OCEAN_FLOOR,
-                    (int)Math.floor(drop.x), (int)Math.floor(drop.z));
-            // Gravity and drag cover 69.04 blocks after 23 ticks and 71.82 after 24.
-            double y = surface + 70.5;
             var tnt = new PrimedTnt(world, drop.x, y, drop.z, player) {
                 // Earlier detonations must not throw the remaining drops out of their sectors.
                 @Override public boolean ignoreExplosion(Explosion explosion) { return true; }
             };
             ((TntPower)tnt).betterorbitalstrike$power(6f);
             tnt.addTag("betterorbitalstrike.falling");
-            tnt.setFuse(100);
+            tnt.setFuse(StrikeVfx.FLIGHT + 20);
             tnt.setDeltaMovement(0, -3.2, 0);
             world.addFreshEntity(tnt);
         }

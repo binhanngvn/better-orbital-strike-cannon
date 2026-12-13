@@ -184,13 +184,7 @@ public class ModBlocks {
             }
         }
         world.removeBlock(pos, false);
-        StrikeVfx.show(world, pos, 61, 52);
-        StrikeClock.after(world, 2, () -> OrbitalStrikes.spawnAscendingTnt(world, pos));
-        StrikeClock.after(world, 52, () -> {
-            OrbitalstrikesLogic.spawnLawnuke(world, pos, spCauser);
-            OrbitalStrikes.clearAscendingTnt(world, pos);
-        });
-        StrikeClock.after(world, 132, () -> OrbitalStrikes.spawnStabRingWave(world, pos, spCauser));
+        OrbitalStrikes.launch(world, pos, spCauser);
     }
 
     public static void primeTntX9(ServerLevel world, BlockPos pos, int baseFuse, @Nullable LivingEntity causer) {

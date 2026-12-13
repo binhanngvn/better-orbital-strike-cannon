@@ -50,6 +50,8 @@ extends PrimedTnt {
         }
     }
 
+    @Override public boolean shouldBeSaved() { return false; }
+
     public BlockState getBlockState() {
         return ModBlocks.NUKE_CLEAR.defaultBlockState();
     }

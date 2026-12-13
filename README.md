@@ -19,14 +19,12 @@ Download [better-orbital-strike-cannon-1.3.0-1.21.11-26.x.jar](https://github.co
 | Shot | Effect |
 | --- | --- |
 | Stab | Charges for 10 ticks (0.5 seconds at 20 TPS). The central shaft has four alternating side drops every two blocks. |
-| Nuke | 856 TNT across a disk with a 50-block radius. |
-| LawNuke | 2,553 TNT across a disk with a 96-block radius. |
+| Nuke | 661 TNT across a disk with a 50-block radius. |
+| LawNuke | 1,887 TNT across a disk with a 96-block radius. |
 
-Nuke and LawNuke start at 3.2 blocks per tick downward. Each TNT starts a 20-tick fuse on first ground contact. At 20 TPS that is one second. All drops start together, 70.5 blocks above the local solid surface. On flat ground they land at tick 24. Each ring has a random phase and each drop has radial and angular variation within its sector. Close pairs are allowed, with additional nearby drops resampled. Landed TNT stays in place. Earlier explosions cannot scatter the other drops.
+Both patterns use a single release height based on the selected block. All TNT shares a 44-tick fuse. On flat ground, impact occurs on tick 24 and detonation follows 20 ticks later. On slopes, some drops can detonate above the ground. The four animated layers contract on detonation. Temporary chunk tickets keep the strike area active during the drop. Terrain loading times out after 400 ticks.
 
-The mod temporarily requests the affected chunks and waits up to 400 ticks for entity simulation. If the terrain is still unavailable, the whole strike is cancelled. A 100-tick fallback fuse handles drops that miss solid terrain. The radius describes the drop pattern. Actual craters vary with terrain and nearby explosions.
-
-The rim, wave, dial and central reticle rotate in alternating directions from the first rendered frame. The opening slows toward touchdown. Nuke uses a cyan three-blade dial. LawNuke uses six amber petals and a graduated rim. A spinning reticle marks the target while distant terrain loads. Server ticks control the charge sequence and the Nuke Clear waves. The old LawNuke ring count mismatch is fixed.
+Nuke Clear raises a spinning core, plays a harmless burst and opens an overhead portal. The portal releases LawNuke, followed by four inward-moving lines of Stab strikes. A rotating ground seal collapses into a 96-block-radius magic field lasting 600 ticks. While inside, players receive the ?????? effect, take 2 points of magic damage every 20 ticks and receive only 10% of normal healing. Leaving restores normal healing immediately.
 
 Large strikes can still slow a server. Try them in a disposable world first.
 
