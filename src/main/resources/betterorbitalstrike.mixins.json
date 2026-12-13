@@ -7,7 +7,7 @@
     "OrbitalTntMixin",
     "TntPower",
     "DisplayAccess",
-    "BlockDisplayAccess"
+    "ItemDisplayAccess"
   ],
   "injectors": {
     "defaultRequire": 1

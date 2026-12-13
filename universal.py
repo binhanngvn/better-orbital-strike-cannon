@@ -9,7 +9,7 @@ from zipfile import ZIP_DEFLATED, ZipFile
 ROOT = Path(__file__).resolve().parent
 TARGETS = ("1.21.11", "26.1", "26.1.1", "26.1.2", "26.2")
 MOD = "betterorbitalstrike"
-VERSION = "1.3.1"
+VERSION = "1.3.0"
 
 
 def package(build):

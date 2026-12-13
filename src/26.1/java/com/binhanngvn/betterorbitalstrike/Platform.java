@@ -5,8 +5,8 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.item.CreativeModeTab;
 
 final class Platform {
-    static EntityType<Display.BlockDisplay> blockDisplay() {
-        return EntityType.BLOCK_DISPLAY;
+    static EntityType<Display.ItemDisplay> itemDisplay() {
+        return EntityType.ITEM_DISPLAY;
     }
 
     static CreativeModeTab.Builder builder() {

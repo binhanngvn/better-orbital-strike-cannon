@@ -2,9 +2,9 @@
 
 Fabric mod by binhanngvn. Use the rod items or the `/betterorbitalstrike` command to call a strike.
 
-## Installing 1.3.1
+## Installing 1.3.0
 
-Download [better-orbital-strike-cannon-1.3.1-1.21.11-26.x.jar](https://github.com/binhanngvn/better-orbital-strike-cannon/releases/download/v1.3.1/better-orbital-strike-cannon-1.3.1-1.21.11-26.x.jar). Fabric Loader selects the matching nested mod automatically. The five versions below are supported. Future 26.x versions require explicit support. Install it with Fabric Loader 0.19.5 or later and the matching Fabric API on the client and server. Remove older copies of the mod first.
+Download [better-orbital-strike-cannon-1.3.0-1.21.11-26.x.jar](https://github.com/binhanngvn/better-orbital-strike-cannon/releases/download/v1.3.0/better-orbital-strike-cannon-1.3.0-1.21.11-26.x.jar). Fabric Loader selects the matching nested mod automatically. The five versions below are supported. Future 26.x versions require explicit support. Install it with Fabric Loader 0.19.5 or later and the matching Fabric API on the client and server. Remove older copies of the mod first.
 
 | Minecraft | Java runtime | Fabric API used to build |
 | --- | --- | --- |
@@ -19,12 +19,14 @@ Download [better-orbital-strike-cannon-1.3.1-1.21.11-26.x.jar](https://github.co
 | Shot | Effect |
 | --- | --- |
 | Stab | Charges for 6 ticks. A wider vertical column uses power 6 TNT every four blocks. |
-| Nuke | Up to 225 TNT across a disk with a 50-block radius. |
-| LawNuke | Up to 625 TNT across a disk with a 96-block radius. |
+| Nuke | 856 TNT across a disk with a 50-block radius. |
+| LawNuke | 2,553 TNT across a disk with a 96-block radius. |
 
-Nuke and LawNuke start at 3.2 blocks per tick downward. Each TNT starts a 20-tick fuse on first ground contact. At 20 TPS that is one second. Outer drops start higher, spreading the impact times. Drops outside loaded chunks are skipped. The radius describes the drop pattern. Actual craters vary with terrain and nearby explosions.
+Nuke and LawNuke start at 3.2 blocks per tick downward. Each TNT starts a 20-tick fuse on first ground contact. At 20 TPS that is one second. Outer drops start higher, spreading the impact times. Each ring uses evenly spaced sectors with a randomized starting angle and small offsets. Landed TNT stays in place. Earlier explosions cannot scatter the other drops.
 
-A full-bright beam and rotating ring use temporary block displays with client-side interpolation. Server ticks control the charge sequence and the Nuke Clear waves. The old LawNuke ring count mismatch is fixed.
+The mod temporarily requests the affected chunks and waits up to 400 ticks for entity simulation. If the terrain is still unavailable, the whole strike is cancelled. A 100-tick fallback fuse handles drops that miss solid terrain. The radius describes the drop pattern. Actual craters vary with terrain and nearby explosions.
+
+Three horizontal, full-bright textures form a targeting dial, a luminous rim and a moving wave. The layers rotate independently with client-side interpolation. Stab and Nuke use cyan, while LawNuke and Nuke Clear use amber. Server ticks control the charge sequence and the Nuke Clear waves. The old LawNuke ring count mismatch is fixed.
 
 Large strikes can still slow a server. Try them in a disposable world first.
 

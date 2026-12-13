@@ -13,6 +13,7 @@ abstract class OrbitalTntMixin {
         PrimedTnt tnt = (PrimedTnt)(Object)this;
         if (!tnt.level().isClientSide() && tnt.onGround() && tnt.removeTag("betterorbitalstrike.falling")) {
             tnt.setDeltaMovement(0, 0, 0);
+            tnt.setNoGravity(true);
             tnt.setFuse(20);
         }
     }
