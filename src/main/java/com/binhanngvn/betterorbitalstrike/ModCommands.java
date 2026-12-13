@@ -62,11 +62,9 @@ public class ModCommands {
             OrbitalstrikesLogic.spawnStabStrike(level, blockPos, player);
             source.sendSuccess(() -> Component.literal((String)("Calling Stab Shot at: " + ModCommands.format(blockPos))), false);
         } else if (type.equals("nuke_shot")) {
-            OrbitalStrikes.runVisualEffect(level, blockPos, 38.0, 60);
             OrbitalstrikesLogic.spawnNuke(level, blockPos, player);
             source.sendSuccess(() -> Component.literal((String)("Calling Nuke Shot at: " + ModCommands.format(blockPos))), false);
         } else if (type.equals("lawnuke_shot")) {
-            OrbitalStrikes.runVisualEffect(level, blockPos, 65.0, 60);
             OrbitalstrikesLogic.spawnLawnuke(level, blockPos, player);
             source.sendSuccess(() -> Component.literal((String)("Calling Lawnuke Shot at: " + ModCommands.format(blockPos))), false);
         }

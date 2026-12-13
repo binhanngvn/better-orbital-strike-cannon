@@ -63,6 +63,7 @@ implements ModInitializer {
 
     public void onInitialize() {
         ASCENDING_TNT_ENTITY_TYPE = (EntityType)Registry.register((Registry)BuiltInRegistries.ENTITY_TYPE, (Identifier)Identifier.fromNamespaceAndPath((String)"betterorbitalstrike", (String)"ascending_tnt"), (Object)EntityType.Builder.of(AscendingTntEntity::new, (MobCategory)MobCategory.MISC).sized(0.98f, 0.98f).build(ResourceKey.create((ResourceKey)Registries.ENTITY_TYPE, (Identifier)Identifier.fromNamespaceAndPath((String)"betterorbitalstrike", (String)"ascending_tnt"))));
+        StrikeClock.register();
         ModBlocks.registerModBlocks();
         ModItems.registerModItems();
         ModCreativeTabs.register();

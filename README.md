@@ -1,2 +1,39 @@
-# better-orbital-strike-cannon
-I think this is better orbital strike cannon Let me clarify that it only adds new formulas and TNT, which are neither too good nor too bad.
+# Better Orbital Strike Cannon
+
+Fabric mod by binhanngvn. Use the rod items or the `/betterorbitalstrike` command to call a strike.
+
+## Installing 1.3.0
+
+Download one JAR from [GitHub Releases](https://github.com/binhanngvn/better-orbital-strike-cannon/releases) matching your exact Minecraft version. Install it with Fabric Loader 0.19.5 or later and the matching Fabric API on the client and server. Remove older copies of the mod first.
+
+| Minecraft | Java runtime | Fabric API used to build |
+| --- | --- | --- |
+| 1.21.11 | 21+ | 0.141.6+1.21.11 |
+| 26.1 | 25+ | 0.145.1+26.1 |
+| 26.1.1 | 25+ | 0.145.4+26.1.1 |
+| 26.1.2 | 25+ | 0.155.4+26.1.2 |
+| 26.2 | 25+ | 0.157.0+26.2 |
+
+## Strike changes
+
+| Shot | Effect |
+| --- | --- |
+| Stab | Charges for 6 ticks. A wider vertical column uses power 6 TNT every four blocks. |
+| Nuke | Up to 225 TNT across a disk with a 50-block radius. |
+| LawNuke | Up to 625 TNT across a disk with a 96-block radius. |
+
+Nuke and LawNuke start at 3.2 blocks per tick downward. Each TNT starts a 20-tick fuse on first ground contact. At 20 TPS that is one second. Outer drops start higher, spreading the impact times. Drops outside loaded chunks are skipped. The radius describes the drop pattern. Actual craters vary with terrain and nearby explosions.
+
+A full-bright beam and rotating ring use temporary block displays with client-side interpolation. Server ticks control the charge sequence and the Nuke Clear waves. The old LawNuke ring count mismatch is fixed.
+
+Large strikes can still slow a server. Try them in a disposable world first.
+
+## Building
+
+Use JDK 25 for Gradle. Choose a Minecraft version from the table. The default is 26.2.
+
+```sh
+./gradlew build -Pmc=26.2
+```
+
+On Windows use `gradlew.bat build -Pmc=26.2`. The distributable is under `build/<version>/libs/`. Skip the sources JAR.

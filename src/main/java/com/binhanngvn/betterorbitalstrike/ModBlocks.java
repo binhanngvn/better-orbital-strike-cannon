@@ -184,34 +184,13 @@ public class ModBlocks {
             }
         }
         world.removeBlock(pos, false);
-        OrbitalStrikes.spawnAscendingBeam(world, pos);
-        OrbitalStrikes.runVisualEffect(world, pos, 61.0, 60);
-        new Thread(() -> {
-            try {
-                Thread.sleep(100L);
-            }
-            catch (Exception exception) {
-                // empty catch block
-            }
-            world.getServer().execute(() -> OrbitalStrikes.spawnAscendingTnt(world, pos));
-            try {
-                Thread.sleep(2500L);
-            }
-            catch (Exception exception) {
-                // empty catch block
-            }
-            world.getServer().execute(() -> {
-                OrbitalstrikesLogic.spawnLawnuke(world, pos, spCauser);
-                OrbitalStrikes.clearAscendingTnt(world, pos);
-            });
-            try {
-                Thread.sleep(4000L);
-            }
-            catch (Exception exception) {
-                // empty catch block
-            }
-            world.getServer().execute(() -> OrbitalStrikes.spawnStabRingWave(world, pos, spCauser));
-        }).start();
+        StrikeVfx.show(world, pos, 61, 52);
+        StrikeClock.after(world, 2, () -> OrbitalStrikes.spawnAscendingTnt(world, pos));
+        StrikeClock.after(world, 52, () -> {
+            OrbitalstrikesLogic.spawnLawnuke(world, pos, spCauser);
+            OrbitalStrikes.clearAscendingTnt(world, pos);
+        });
+        StrikeClock.after(world, 132, () -> OrbitalStrikes.spawnStabRingWave(world, pos, spCauser));
     }
 
     public static void primeTntX9(ServerLevel world, BlockPos pos, int baseFuse, @Nullable LivingEntity causer) {

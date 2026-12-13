@@ -3,7 +3,11 @@
   "package": "com.binhanngvn.betterorbitalstrike.mixin",
   "compatibilityLevel": "JAVA_21",
   "mixins": [
-    "DragonDeathMixin"
+    "DragonDeathMixin",
+    "OrbitalTntMixin",
+    "TntPower",
+    "DisplayAccess",
+    "BlockDisplayAccess"
   ],
   "injectors": {
     "defaultRequire": 1

@@ -80,13 +80,11 @@ extends Item {
             return InteractionResult.SUCCESS;
         }
         if (stack.is(ModItems.NUKE_SHOT)) {
-            OrbitalStrikes.runVisualEffect(serverWorld, finalTarget, 38.0, 60);
             OrbitalstrikesLogic.spawnNuke(serverWorld, finalTarget, serverPlayer);
             this.breakItem(stack, user, hand);
             return InteractionResult.SUCCESS;
         }
         if (stack.is(ModItems.LAWNUKE_SHOT)) {
-            OrbitalStrikes.runVisualEffect(serverWorld, finalTarget, 65.0, 60);
             OrbitalstrikesLogic.spawnLawnuke(serverWorld, finalTarget, serverPlayer);
             this.breakItem(stack, user, hand);
             return InteractionResult.SUCCESS;
