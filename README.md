@@ -40,8 +40,10 @@ To build just one variant, choose a Minecraft version from the table. The defaul
 
 On Windows use `gradlew.bat build -Pmc=26.2`. The distributable is under `build/<version>/libs/`. Skip the sources JAR.
 
+Gradle runs `tools/Relief.java` to generate the meshes and atlas palettes. After packaging, run `python tools/check_mesh.py` to check that every edge is paired and that every palette texture exists in each variant.
+
 ## Visual previews
 
-All layers use solid meshes. The shell and inner stars break into smaller stars during the final 24 ticks of the field. Use `/betterorbitalstrike vfx shards` for the breakup alone.
+Rings use continuous rounded profiles and tapered tips. Stars have long and short rays with raised poles so they keep their silhouette from the side. All layers use solid meshes. The shell and inner stars break into smaller stars during the final 24 ticks of the field. Use `/betterorbitalstrike vfx shards` for the breakup alone.
 
 Use `/betterorbitalstrike vfx all` for the full sequence, `/betterorbitalstrike vfx list` for the available parts or `/betterorbitalstrike vfx stop` to cancel your current preview. Use Tab to select a part. An optional block position follows the part name. Previews are visible to nearby players and spawn displays only. See the [Vietnamese command guide](VFX.md).

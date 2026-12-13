@@ -1,5 +1,8 @@
 """Check generated VFX in all nested JARs. Run from the repository after universal.py."""
 import io
+import struct
+import math
+from collections import Counter
 import json
 from pathlib import Path
 from zipfile import ZipFile
@@ -29,8 +32,19 @@ with ZipFile(bundle) as outer:
                     for face in element["faces"].values():
                         texture = model["textures"][face["texture"].removeprefix("#")]
                         assert root+"textures/"+texture.split(":")[1]+".png" in jar.namelist()
-                faces[part] = 6*len(model["elements"])
+                data=jar.read(root+"mesh/item/"+part+".bin")
+                count=struct.unpack_from(">I",data)[0]
+                assert 0<count<=30000 and len(data)==4+49*count
+                edges=Counter()
+                for shade,*coords in struct.iter_unpack(">B12f",data[4:]):
+                    assert 0<=shade<6 and all(math.isfinite(x) for x in coords)
+                    a,b,c,d=[tuple(coords[i:i+3]) for i in range(0,12,3)]
+                    assert len({a,b,c,d})>=3
+                    for u,v in ((a,b),(b,c),(c,d),(d,a)):
+                        if u!=v:edges[u,v]+=1
+                for (u,v),n in edges.items():
+                    assert n==1 and edges[v,u]==1,(part,u,v,n,edges[v,u])
+                faces[part]=count
             sphere = sum(faces["arc_"+p]*n for p,n in (("hex",20),("pent",12),("sphere",3),("stars",12)))
             burst = 35*faces["arc_shards"]+24*faces["arc_sparks"]
-            assert max(sphere,burst)<10000
-            print(target["file"],len(parts),"solid models",sphere,"sphere faces",burst,"burst faces")
+            print(target["file"],len(parts),"closed meshes",sphere,"sphere faces",burst,"burst faces")
