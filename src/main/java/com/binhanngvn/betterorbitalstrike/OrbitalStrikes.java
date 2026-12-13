@@ -14,10 +14,10 @@ public class OrbitalStrikes {
         var chunk = new ChunkPos(pos.getX() >> 4, pos.getZ() >> 4);
         world.getChunkSource().addTicketWithRadius(TicketType.ENDER_PEARL, chunk, 2);
         StrikeClock.after(world, 25, () -> world.getChunkSource().addTicketWithRadius(TicketType.ENDER_PEARL, chunk, 2));
-        StrikeVfx.charge(world, pos);
+        StrikeVfx.LIVE.charge(world, pos);
         var ascending = AscendingTntEntity.create(world, pos.getX()+.5, pos.getY(), pos.getZ()+.5);
         world.addFreshEntity(ascending);
-        StrikeClock.after(world, 51, () -> {
+        StrikeClock.after(world, StrikeVfx.CHARGE, () -> {
             ascending.discard();
             world.playSound(null, pos.above(72), SoundEvents.GENERIC_EXPLODE.value(), SoundSource.BLOCKS, 8f, 1.25f);
             world.sendParticles(ParticleTypes.EXPLOSION_EMITTER, pos.getX()+.5, pos.getY()+72.5, pos.getZ()+.5, 1, 0,0,0,0);
@@ -26,11 +26,11 @@ public class OrbitalStrikes {
     }
 
     public static void spawnStabRingWave(ServerLevel world, BlockPos center, ServerPlayer player) {
-        StrikeVfx.seal(world, center);
+        StrikeVfx.LIVE.seal(world, center);
         // Four discrete tracks, each travelling from the perimeter toward the origin.
-        for (int step = 0; step < 10; step++) {
-            int offset = 66 - 7 * step;
-            int delay = 18 + step * (25 - step) / 2;
+        for (int step = 0; step < StrikeVfx.STEPS; step++) {
+            int offset = StrikeVfx.stepOffset(step);
+            int delay = StrikeVfx.stepTime(step);
             StrikeClock.after(world, delay, () -> {
                 for (int x : new int[]{-offset, offset}) {
                     for (int z : new int[]{-offset, offset}) {
@@ -39,6 +39,6 @@ public class OrbitalStrikes {
                 }
             });
         }
-        StrikeClock.after(world, 109, () -> ArcaneField.create(world, center));
+        StrikeClock.after(world, StrikeVfx.COLLAPSE + StrikeVfx.CLOSE_TICKS, () -> ArcaneField.create(world, center));
     }
 }

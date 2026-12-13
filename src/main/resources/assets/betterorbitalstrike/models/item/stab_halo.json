@@ -2,7 +2,7 @@
   "ambientocclusion": false,
   "gui_light": "front",
   "textures": {
-    "ring": "betterorbitalstrike:item/arc_pulse",
+    "ring": "betterorbitalstrike:item/stab_halo",
     "particle": "#ring"
   },
   "elements": [

@@ -39,3 +39,7 @@ To build just one variant, choose a Minecraft version from the table. The defaul
 ```
 
 On Windows use `gradlew.bat build -Pmc=26.2`. The distributable is under `build/<version>/libs/`. Skip the sources JAR.
+
+## Visual previews
+
+Use `/betterorbitalstrike vfx all` for the full sequence, `/betterorbitalstrike vfx list` for the available parts or `/betterorbitalstrike vfx stop` to cancel your current preview. Use Tab to select a part. An optional block position follows the part name. Previews are visible to nearby players and spawn displays only. See the [Vietnamese command guide](VFX.md).

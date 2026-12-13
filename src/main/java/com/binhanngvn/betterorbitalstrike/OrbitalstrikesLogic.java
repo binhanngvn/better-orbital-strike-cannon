@@ -32,7 +32,7 @@ public class OrbitalstrikesLogic {
         // The shaft may straddle a chunk boundary outside player simulation range.
         world.getChunkSource().addTicketWithRadius(TicketType.ENDER_PEARL,
                 new ChunkPos(target.getX() >> 4, target.getZ() >> 4), 3);
-        if (standalone) StrikeVfx.show(world, target, 5, 10);
+        StrikeVfx.LIVE.stab(world, target, standalone);
         // One tick belongs to the primed entity itself.
         StrikeClock.after(world, 9, () -> {
             int top = Math.min(world.getMaxY(), Math.max(target.getY(), world.getHeight(
@@ -112,7 +112,7 @@ public class OrbitalstrikesLogic {
         if (clear) {
             hold(world, chunks);
             StrikeClock.after(world, 24, () -> hold(world, chunks));
-            StrikeClock.after(world, 51, () -> prepare(world, center, player, radius, drops, chunks, 0, null, true));
+            StrikeClock.after(world, StrikeVfx.CHARGE, () -> prepare(world, center, player, radius, drops, chunks, 0, null, true));
         } else {
             prepare(world, center, player, radius, drops, chunks, 0, null, false);
         }
@@ -142,12 +142,12 @@ public class OrbitalstrikesLogic {
         }
         if (clear) {
             award(world, player, "lawnuke_shot");
-            StrikeVfx.portal(world, center.above(72));
+            StrikeVfx.LIVE.portal(world, center.above(72));
             StrikeClock.after(world, 16, () -> release(world, center, player, drops));
-            StrikeClock.after(world, 16 + StrikeVfx.FLIGHT + 12,
+            StrikeClock.after(world, StrikeVfx.SEAL_DELAY,
                     () -> OrbitalStrikes.spawnStabRingWave(world, center, player));
         } else {
-            StrikeVfx.show(world, center, radius, StrikeVfx.FLIGHT + 20);
+            StrikeVfx.LIVE.show(world, center, radius, StrikeVfx.FLIGHT + 20);
             release(world, center, player, drops);
         }
     }

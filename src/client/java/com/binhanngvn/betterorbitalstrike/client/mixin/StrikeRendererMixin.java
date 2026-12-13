@@ -1,7 +1,8 @@
 package com.binhanngvn.betterorbitalstrike.client.mixin;
 
 import com.binhanngvn.betterorbitalstrike.Platform;
-import com.binhanngvn.betterorbitalstrike.ArcaneField;
+import com.binhanngvn.betterorbitalstrike.StrikeVfx;
+import com.binhanngvn.betterorbitalstrike.client.FieldShell;
 import com.mojang.math.Transformation;
 import net.minecraft.client.renderer.entity.DisplayRenderer;
 import net.minecraft.client.renderer.entity.state.DisplayEntityRenderState;
@@ -26,7 +27,7 @@ abstract class StrikeRendererMixin {
             case "ion_wave", "solar_wave" -> -.092f;
             case "ion_dial", "solar_dial" -> .077f;
             case "ion_core", "solar_core" -> -.135f;
-            case "arc_gate", "arc_seal", "arc_pulse", "arc_sphere", "arc_cross" -> .04f;
+            case "arc_gate", "arc_seal", "arc_sphere", "arc_pent", "arc_hex", "arc_cross", "stab_mark", "stab_halo" -> .04f;
             default -> 0;
         };
         if (rate == 0) return;
@@ -40,36 +41,31 @@ abstract class StrikeRendererMixin {
         int closeAt = (int)scale.z();
         float closing = Math.max(1, Math.round((scale.z()-closeAt)*100));
         float end = Math.clamp((age-closeAt)/closing,0f,1f);
-        if (closeAt>0) size *= 1 - end*end;
+        float collapse = end*end*(3-2*end);
+        if (closeAt>0) size *= 1-collapse;
         float spinUp = Math.max(0,age-72);
         float angle = switch (model.getPath()) {
             case "arc_seal" -> age*.035f + spinUp*spinUp*.004f;
             case "arc_cross" -> -spinUp*spinUp*.004f;
-            case "arc_pulse" -> -age*.048f;
             case "arc_gate" -> -age*.16f;
+            case "stab_mark" -> age*.14f;
+            case "stab_halo" -> -age*.21f;
             default -> age*rate;
         };
-        if (model.getPath().equals("arc_pulse"))
-            size *= Math.max(.04f, 1-Math.max(0,age-24)/72f);
-        if (model.getPath().equals("arc_cross"))
-            size *= 1-.62f*Math.min(1,spinUp/26);
         var turn = new Quaternionf().rotateY(angle);
         var offset = new Vector3f();
-        if (model.getPath().equals("arc_sphere")) {
-            int index = Math.round(scale.y()) - 1;
-            float radius = 96 * ArcaneField.size(age);
-            size = radius * 2.08f;
-            if (index < 12) {
-                turn = new Quaternionf().rotateY(index*(float)Math.PI/12 + age*.006f)
-                        .rotateX((float)Math.PI/2).rotateY(age*.018f);
-            } else {
-                float latitude = (index-18) * (float)Math.PI/14;
-                offset.y = radius*(float)Math.sin(latitude);
-                size *= (float)Math.cos(latitude);
-                turn = new Quaternionf().rotateY(age*(index%2==0?.014f:-.014f));
-            }
+        if (closeAt == StrikeVfx.PORTAL_CLOSE && model.getPath().startsWith("solar_"))
+            offset.y = -72*collapse;
+        if (model.getPath().equals("stab_halo")) {
+            float approach = Math.max(0,1-age/10);
+            offset.y = 6*approach + 2*collapse;
+            turn.rotateX(.48f).rotateY(age*.32f);
         }
-        var transform = new Transformation(offset, turn, new Vector3f(size, 1, size), null);
+        if (model.getPath().equals("stab_mark")) size *= 1+.36f*(float)Math.sin(Math.PI*end);
+        boolean shell = model.getPath().equals("arc_sphere") || model.getPath().equals("arc_pent")
+                || model.getPath().equals("arc_hex");
+        Transformation transform = shell ? FieldShell.frame(Math.round(scale.y())-1,age)
+                : new Transformation(offset, turn, new Vector3f(size,1,size), null);
         state.renderState = new Display.RenderState(t -> transform, base.billboardConstraints(),
                 base.brightnessOverride(), base.shadowRadius(), base.shadowStrength(), base.glowColorOverride());
     }

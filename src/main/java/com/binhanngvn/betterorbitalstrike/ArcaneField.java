@@ -44,7 +44,7 @@ public final class ArcaneField {
     public static void create(ServerLevel level, BlockPos center) {
         zones.computeIfAbsent(level, k -> new ArrayList<>()).add(new Zone(center, level.getGameTime()));
         level.playSound(null, center, SoundEvents.BEACON_ACTIVATE, SoundSource.BLOCKS, 8f, .55f);
-        StrikeVfx.sphere(level, center);
+        StrikeVfx.LIVE.sphere(level, center);
     }
 
     public static void register() {

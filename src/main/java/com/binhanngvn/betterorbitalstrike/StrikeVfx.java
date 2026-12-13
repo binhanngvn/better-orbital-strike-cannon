@@ -21,44 +21,67 @@ public final class StrikeVfx {
     }
 
     static Runnable waiting(ServerLevel world, BlockPos center, int radius) {
-        Ring preview = layer(world, center, radius > 70 ? "solar_core" : "ion_core", 1.48, 9, 3);
+        Ring preview = LIVE.layer(world, center, radius > 70 ? "solar_core" : "ion_core", 1.48, 9, 3);
         return preview::discard;
     }
 
-    static void show(ServerLevel world, BlockPos center, int radius, int ticks) {
+    static final int SEAL_DELAY = 16 + FLIGHT + 12;
+    static final int COLLAPSE = 96;
+    static final int CLOSE_TICKS = 13;
+    public static final int PORTAL_CLOSE = SEAL_DELAY + COLLAPSE;
+    static final int CHARGE = 51;
+    static final int STEPS = 10;
+
+    static int stepTime(int step) { return 18 + step * (25 - step) / 2; }
+    static int stepOffset(int step) { return 66 - 7 * step; }
+
+    static final StrikeVfx LIVE = new StrikeVfx(null);
+    private final java.util.List<Display> tracked;
+
+    StrikeVfx(java.util.List<Display> tracked) { this.tracked = tracked; }
+
+    void show(ServerLevel world, BlockPos center, int radius, int ticks) {
         String theme = radius > 50 ? "solar" : "ion";
         String[] parts = {"rim", "wave", "dial", "core"};
         for (int i = 0; i < parts.length; i++) {
-            timed(world, center, theme + "_" + parts[i], 1.24+i*.08, radius, radius==5 ? 6 : FLIGHT, ticks, 8);
+            timed(world, center, theme + "_" + parts[i], 1.24+i*.08, radius, FLIGHT, ticks, 8);
         }
     }
 
-    static void charge(ServerLevel world, BlockPos center) {
-        timed(world, center, "solar_core", 1.48, 42, 48, 46, 6);
+    void stab(ServerLevel world, BlockPos center, boolean standalone) {
+        // A raised, contracting halo is visible even from a shallow viewing angle.
+        timed(world, center, "stab_mark", 1.5, 5, 4, 10, 8);
+        timed(world, center, "stab_halo", 1.65, 5, 4, 10, 8);
+        if (standalone) timed(world, center, "ion_core", 1.72, 14, 5, 10, 8);
     }
 
-    static void portal(ServerLevel world, BlockPos center) {
+    void charge(ServerLevel world, BlockPos center) {
+        timed(world, center, "solar_core", 1.48, 42, 46, 46, 5);
+    }
+
+    void portal(ServerLevel world, BlockPos center) {
+        int i = 0;
         for (String part : new String[]{"solar_rim","solar_wave","solar_dial","solar_core"}) {
-            timed(world, center, part, 1.48, 96, 16, 60, 10);
+            timed(world, center, part, 1.48 + i++ * .05, 96, 16, PORTAL_CLOSE, CLOSE_TICKS);
         }
         timed(world, center, "arc_gate", 1.2, 96, 14, 18, 12);
     }
 
-    static void seal(ServerLevel world, BlockPos center) {
-        timed(world, center, "arc_seal", 1.38, 96, 16, 96, 13);
-        timed(world, center, "arc_cross", 1.51, 96, 16, 96, 13);
-        timed(world, center, "arc_pulse", 1.64, 96, 16, 96, 13);
+    void seal(ServerLevel world, BlockPos center) {
+        timed(world, center, "arc_seal", 1.38, 96, 16, COLLAPSE, CLOSE_TICKS);
+        timed(world, center, "arc_cross", 1.51, 96, 16, COLLAPSE, CLOSE_TICKS);
     }
 
-    static void sphere(ServerLevel world, BlockPos center) {
-        // 12 meridians and 13 latitude circles form a true three-dimensional boundary.
-        for (int i=0; i<25; i++) {
-            Ring ring = layer(world,center,"arc_sphere",1.5,96,i+1);
+    void sphere(ServerLevel world, BlockPos center) {
+        // The client derives the 32 faces from an icosahedron. No shared polar axis.
+        for (int i=0; i<35; i++) {
+            String model = i<12 ? "arc_pent" : i<32 ? "arc_hex" : "arc_sphere";
+            Ring ring = layer(world,center,model,1.5,96,i+1);
             StrikeClock.after(world, ArcaneField.DURATION, ring::discard);
         }
     }
 
-    private static void timed(ServerLevel world, BlockPos center, String texture, double height,
+    void timed(ServerLevel world, BlockPos center, String texture, double height,
                               int radius, int opening, int closeAt, int closing) {
         var ring = layer(world,center,texture,height,radius,opening);
         ((DisplayAccess)ring).transformStrike(new Transformation(null, null,
@@ -66,7 +89,7 @@ public final class StrikeVfx {
         StrikeClock.after(world, closeAt+closing, ring::discard);
     }
 
-    private static Ring layer(ServerLevel world, BlockPos center, String texture, double height, int radius, int duration) {
+    private Ring layer(ServerLevel world, BlockPos center, String texture, double height, int radius, int duration) {
         var ring = new Ring(world);
         ring.setPos(center.getX() + .5, center.getY() + height, center.getZ() + .5);
         var item = new ItemStack(Items.PAPER);
@@ -79,6 +102,7 @@ public final class StrikeVfx {
         // The model lies in the XZ plane. Its unused Y scale carries the opening time.
         access.transformStrike(new Transformation(null, null, new Vector3f(diameter, duration, 0), null));
         world.addFreshEntity(ring);
+        if (tracked != null) tracked.add(ring);
         return ring;
     }
 }
