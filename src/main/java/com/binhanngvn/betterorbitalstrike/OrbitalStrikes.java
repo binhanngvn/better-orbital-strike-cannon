@@ -25,20 +25,21 @@ public class OrbitalStrikes {
         OrbitalstrikesLogic.rain(world, pos, player, 96, 24, true);
     }
 
-    public static void spawnStabRingWave(ServerLevel world, BlockPos center, ServerPlayer player) {
-        StrikeVfx.LIVE.seal(world, center);
+    public static void spawnStabRingWave(ServerLevel world, BlockPos center, ServerPlayer player, int slots) {
+        int collapse = StrikeVfx.collapseAt(slots);
+        StrikeVfx.LIVE.seal(world, center, collapse);
         // Four discrete tracks, each travelling from the perimeter toward the origin.
         for (int step = 0; step < StrikeVfx.STEPS; step++) {
             int offset = StrikeVfx.stepOffset(step);
-            int delay = StrikeVfx.stepTime(step);
+            int delay = StrikeVfx.stepTime(step,slots);
             StrikeClock.after(world, delay, () -> {
                 for (int x : new int[]{-offset, offset}) {
                     for (int z : new int[]{-offset, offset}) {
-                        OrbitalstrikesLogic.stab(world, center.offset(x, 0, z), player, false);
+                        OrbitalstrikesLogic.stab(world, center.offset(x, 0, z), player, false, slots);
                     }
                 }
             });
         }
-        StrikeClock.after(world, StrikeVfx.COLLAPSE + StrikeVfx.CLOSE_TICKS, () -> ArcaneField.create(world, center));
+        StrikeClock.after(world, collapse + StrikeVfx.CLOSE_TICKS, () -> ArcaneField.create(world, center));
     }
 }

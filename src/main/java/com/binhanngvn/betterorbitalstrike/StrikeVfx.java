@@ -20,9 +20,9 @@ public final class StrikeVfx {
         @Override public void tick() {
             super.tick();
             // Send a clock sample every four ticks so clients cannot run ahead during a long blast.
-            if (timing != null && tickCount % 4 == 0 && tickCount < 512) {
+            if (timing != null && tickCount % 4 == 0 && tickCount < 4096) {
                 var sample = new Vector3f(timing);
-                sample.y += tickCount / 1024f;
+                sample.y += tickCount / 8192f;
                 ((DisplayAccess)this).transformStrike(new Transformation(null,null,sample,null));
             }
         }
@@ -47,6 +47,14 @@ public final class StrikeVfx {
     static final int STEPS = 10;
 
     static int stepTime(int step) { return 18 + step * (25 - step) / 2; }
+    static int stepTime(int step, int slots) {
+        int time = stepTime(0);
+        for (int i=0;i<step;i++) time += Math.max(slots,stepTime(i+1)-stepTime(i));
+        return time;
+    }
+    static int collapseAt(int slots) {
+        return Math.max(COLLAPSE,stepTime(STEPS-1,slots)+10+slots);
+    }
     static int stepOffset(int step) { return 66 - 7 * step; }
 
     static final StrikeVfx LIVE = new StrikeVfx(null);
@@ -82,8 +90,12 @@ public final class StrikeVfx {
     }
 
     void seal(ServerLevel world, BlockPos center) {
-        timed(world, center, "arc_seal", 1.38, 96, 16, COLLAPSE, CLOSE_TICKS);
-        timed(world, center, "arc_cross", 1.51, 96, 16, COLLAPSE, CLOSE_TICKS);
+        seal(world, center, COLLAPSE);
+    }
+
+    void seal(ServerLevel world, BlockPos center, int collapse) {
+        timed(world, center, "arc_seal", 1.38, 96, 16, collapse, CLOSE_TICKS);
+        timed(world, center, "arc_cross", 1.51, 96, 16, collapse, CLOSE_TICKS);
     }
 
     void sphere(ServerLevel world, BlockPos center) {
@@ -108,6 +120,7 @@ public final class StrikeVfx {
     }
 
     private void dissolve(ServerLevel world,BlockPos center,Ring source,int index,int offset) {
+        source.timing = new Vector3f(96*2.08f,index+1+offset,0);
         int split = FieldLayout.split(index);
         StrikeClock.after(world,split-offset,() -> {
             if (source.isRemoved()) return; // preview stopped
@@ -119,6 +132,7 @@ public final class StrikeVfx {
     void fragments(ServerLevel world,BlockPos center,int index,int life) {
         for(int copy=0;copy<(index>=35?2:1);copy++){
             Ring group=layer(world,center,index>=35?"arc_sparks":"arc_shards",1.5,96,index+1+copy*12);
+            group.timing = new Vector3f(96*2.08f,index+1+copy*12,0);
             StrikeClock.after(world,life,group::discard);
         }
     }

@@ -30,10 +30,10 @@ public class OrbitalstrikesLogic {
     }
 
     public static void spawnStabStrike(ServerLevel world, BlockPos target, ServerPlayer player) {
-        stab(world, target, player, true);
+        stab(world, target, player, true, 24);
     }
 
-    static void stab(ServerLevel world, BlockPos target, ServerPlayer player, boolean standalone) {
+    static void stab(ServerLevel world, BlockPos target, ServerPlayer player, boolean standalone, int slots) {
         award(world, player, "stab_shot");
         // The shaft may straddle a chunk boundary outside player simulation range.
         world.getChunkSource().addTicketWithRadius(TicketType.ENDER_PEARL,
@@ -45,7 +45,7 @@ public class OrbitalstrikesLogic {
                     Heightmap.Types.MOTION_BLOCKING, target.getX(), target.getZ())));
             // Delay spawning the lower bands so earlier blasts cannot displace waiting TNT.
             int levels = (top-world.getMinY())/2+1;
-            int stride = Math.max((levels+5)/6, standalone ? 16 : 8);
+            int stride = Math.max((levels+slots-1)/slots, standalone ? 5 : 1);
             for (int i=0;i<levels;i+=stride) {
                 int start=top-i*2, stop=Math.max(world.getMinY()-1,start-stride*2);
                 Runnable band=() -> stabBand(world,target,player,top,start,stop);
@@ -72,7 +72,7 @@ public class OrbitalstrikesLogic {
 
     static int spread(int count,long averageNanos) {
         // Bound the final delay and choose the size once so the portal stays in sync.
-        int perTick = averageNanos >= 40_000_000 ? 56 : averageNanos >= 22_000_000 ? 80 : 112;
+        int perTick = averageNanos >= 40_000_000 ? 20 : averageNanos >= 22_000_000 ? 26 : 32;
         return (count-1)/perTick;
     }
 
@@ -161,16 +161,21 @@ public class OrbitalstrikesLogic {
             }
         }
         if (stopPreview != null) stopPreview.run();
-        for (int tick = 20; tick <= (clear ? 200 : 60); tick += 20) {
+        int spread = spread(drops.size(),world.getServer().getAverageTickTimeNanos());
+        // Reserve roughly three depth levels per shaft per tick. Fit taller neighbouring
+        // terrain into the same window so the following wave never overlaps this one.
+        int slots = Math.clamp((center.getY()-world.getMinY())/6+1,4,32);
+        int extra = clear ? StrikeVfx.collapseAt(slots)-StrikeVfx.COLLAPSE : 0;
+        int keepAlive = spread + (clear ? StrikeVfx.PORTAL_CLOSE+extra+StrikeVfx.CLOSE_TICKS : StrikeVfx.FLIGHT+20);
+        for (int tick = 20; tick <= keepAlive; tick += 20) {
             StrikeClock.after(world, tick, () -> hold(world, chunks));
         }
-        int spread = spread(drops.size(),world.getServer().getAverageTickTimeNanos());
         if (clear) {
             award(world, player, "lawnuke_shot");
-            StrikeVfx.LIVE.portal(world, center.above(72),spread);
+            StrikeVfx.LIVE.portal(world, center.above(72),spread+extra);
             StrikeClock.after(world, 16, () -> release(world, center, player, drops,spread));
             StrikeClock.after(world, StrikeVfx.SEAL_DELAY+spread,
-                    () -> OrbitalStrikes.spawnStabRingWave(world, center, player));
+                    () -> OrbitalStrikes.spawnStabRingWave(world, center, player, slots));
         } else {
             StrikeVfx.LIVE.show(world, center, radius, spread);
             release(world, center, player, drops,spread);

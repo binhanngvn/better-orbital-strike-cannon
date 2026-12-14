@@ -3,6 +3,7 @@ package com.binhanngvn.betterorbitalstrike.client.mixin;
 import com.binhanngvn.betterorbitalstrike.ArcaneField;
 import com.binhanngvn.betterorbitalstrike.Platform;
 import com.binhanngvn.betterorbitalstrike.client.StrokeFade;
+import com.binhanngvn.betterorbitalstrike.client.FieldShell;
 import net.minecraft.client.renderer.entity.DisplayRenderer;
 import net.minecraft.client.renderer.entity.state.ItemDisplayEntityRenderState;
 import net.minecraft.core.component.DataComponents;
@@ -22,8 +23,9 @@ abstract class StrokeRendererMixin {
         if(model==null || !model.getNamespace().equals("betterorbitalstrike"))return;
         switch(model.getPath()){
             case "arc_pent","arc_hex","arc_sphere","arc_stars","arc_sparks","arc_shards" -> {
-                int index=Math.round(Platform.scale(entity.renderState().transformation().get(1)).y())-1;
-                float age=entity.tickCount+partialTick;
+                float encoded=Platform.scale(entity.renderState().transformation().get(1)).y();
+                int index=Math.round(encoded)-1;
+                float age=FieldShell.age(entity,encoded,partialTick);
                 if(index>=ArcaneField.DURATION){
                     index-=ArcaneField.DURATION;
                     age+=ArcaneField.DURATION;

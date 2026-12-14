@@ -45,7 +45,7 @@ abstract class StrikeRendererMixin {
         float extraTurn = 0;
         int duration = Math.round(scale.y());
         if (scale.z() > 0) {
-            int sample = Math.round((scale.y()-duration)*1024);
+            int sample = Math.round((scale.y()-duration)*8192);
             float[] clock = betterorbitalstrike$clocks.computeIfAbsent(entity, key -> new float[5]);
             if (sample != clock[0]) {
                 clock[0] = sample;
@@ -55,11 +55,12 @@ abstract class StrikeRendererMixin {
             age = clock[2] = Math.max(clock[2],sample+Math.clamp(age-clock[1],0f,5f));
             float dt = Math.clamp(renderAge-clock[3],0f,2f);
             clock[3] = renderAge;
-            clock[4] += dt*.008f*Math.clamp(age-72-dt*.5f,0f,29f);
+            clock[4] += dt*.008f*Math.clamp(age-((int)scale.z()-29)-dt*.5f,0f,29f);
             extraTurn = clock[4];
         }
         switch (model.getPath()) {
             case "arc_shards","arc_sparks","arc_stars","arc_pent","arc_hex","arc_sphere" -> {
+                age=FieldShell.age(entity,scale.y(),partialTick);
                 boolean split=model.getPath().equals("arc_shards") || model.getPath().equals("arc_sparks");
                 // The shards preview starts with the fully expanded shell.
                 if(duration>ArcaneField.DURATION){

@@ -18,13 +18,13 @@ Download [better-orbital-strike-cannon-1.3.0-1.21.11-26.x.jar](https://github.co
 
 | Shot | Effect |
 | --- | --- |
-| Stab | Charges for 10 ticks (0.5 seconds at 20 TPS). The shaft opens in up to six successive bands. The central shaft has four alternating side drops every two blocks. |
+| Stab | Charges for 10 ticks (0.5 seconds at 20 TPS). The shaft opens in up to 24 successive bands. The central shaft has four alternating side drops every two blocks. |
 | Nuke | 661 TNT across a disk with a 50-block radius. |
 | LawNuke | 1,887 TNT across a disk with a 96-block radius. |
 
-Both patterns use a single release height based on the selected block. On flat ground, impact occurs on tick 24. Detonation starts 20 ticks later and moves outward. Before release, average server tick time determines the batch size. Nuke uses 6, 9 or 12 ticks and LawNuke uses 17, 24 or 34 ticks. Each TNT retains its original power. The timing can affect terrain and entity interactions. On slopes, some drops can detonate above the ground. The four animated layers contract on detonation. Temporary chunk tickets keep the strike area active during the drop. Terrain loading times out after 400 ticks.
+Both patterns use a single release height based on the selected block. On flat ground, impact occurs on tick 24. Detonation starts 20 ticks later and moves outward. Before release, average server tick time determines the batch size. Nuke uses 21, 26 or 34 ticks and LawNuke uses 59, 73 or 95 ticks. Each TNT retains its original power. The timing can affect terrain and entity interactions. On slopes, some drops can detonate above the ground. The four animated layers contract on detonation. Temporary chunk tickets keep the strike area active during the drop. Terrain loading times out after 400 ticks.
 
-Nuke Clear raises a spinning core, plays a harmless burst and opens an overhead portal. The portal releases LawNuke, followed by four inward-moving lines of Stab strikes. A rotating ground seal collapses into a 96-block-radius magic field lasting 300 ticks, including 40 ticks of expansion. While inside, players receive the ?????? effect, take 2 points of magic damage every 20 ticks and receive only 10% of normal healing. Leaving restores normal healing immediately.
+Nuke Clear raises a spinning core, plays a harmless burst and opens an overhead portal. The portal releases LawNuke, followed by four inward-moving lines of Stab strikes. Deeper shafts get longer intervals between waves. The rotating shell and its stroke fade share a server clock. A rotating ground seal collapses into a 96-block-radius magic field lasting 300 ticks, including 40 ticks of expansion. While inside, players receive the ?????? effect, take 2 points of magic damage every 20 ticks and receive only 10% of normal healing. Leaving restores normal healing immediately.
 
 Large strikes can still slow a server. Try them in a disposable world first.
 

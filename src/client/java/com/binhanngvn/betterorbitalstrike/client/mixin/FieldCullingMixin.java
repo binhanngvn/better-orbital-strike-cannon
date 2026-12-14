@@ -23,8 +23,9 @@ abstract class FieldCullingMixin {
         if (model==null || !model.getNamespace().equals("betterorbitalstrike")) return;
         switch(model.getPath()){
             case "arc_pent","arc_hex","arc_stars" -> {
-                int index=Math.round(Platform.scale(item.renderState().transformation().get(1)).y())-1;
-                if(!FieldShell.visible(index,entity.tickCount,item,view)) ci.setReturnValue(false);
+                float encoded=Platform.scale(item.renderState().transformation().get(1)).y();
+                int index=Math.round(encoded)-1;
+                if(!FieldShell.visible(index,FieldShell.age(item,encoded,0),item,view)) ci.setReturnValue(false);
             }
         }
     }

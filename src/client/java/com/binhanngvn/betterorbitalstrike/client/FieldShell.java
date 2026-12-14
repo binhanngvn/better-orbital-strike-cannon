@@ -9,6 +9,19 @@ import org.joml.Vector3f;
 
 /** Unit truncated icosahedron. Each pentagon/hexagon shares its edges with its neighbours. */
 public final class FieldShell {
+    // Use the same sampled timeline for rotation, clipping and erasure.
+    // Anchor to integer ticks so all panels stay aligned within a frame.
+    private static final java.util.Map<net.minecraft.world.entity.Display,int[]> clocks = new java.util.WeakHashMap<>();
+    public static float age(net.minecraft.world.entity.Display entity,float encoded,float partial) {
+        int sample=Math.round((encoded-Math.round(encoded))*8192);
+        int[] anchor=clocks.computeIfAbsent(entity,key -> new int[2]);
+        if(anchor[0]!=sample){
+            anchor[0]=sample;
+            anchor[1]=entity.tickCount;
+        }
+        return sample+Math.clamp(entity.tickCount-anchor[1]+partial,0f,4f);
+    }
+
     // All display entities are anchored at the field center. Cull their actual
     // moving bounds instead, with padding for one tick of interpolation.
     public static boolean visible(int index,float age,net.minecraft.world.entity.Display entity,
