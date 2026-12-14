@@ -59,7 +59,7 @@ class Relief {
 
     // Parallel section rings share their vertices. Open curves taper to a single point.
     static void sweep(Path3 path,int steps,double width,int tone,boolean loop){
-        int sides=panel?4:width<.074?8:12;
+        int sides=panel?4:width<.074?6:8;
         strokes.add(new Stroke(mesh.size(),steps,sides,loop));
         P[][] section=new P[steps+1][sides];
         for(int i=0;i<=(loop?steps-1:steps);i++){
@@ -85,13 +85,13 @@ class Relief {
         }
     }
     static void ring(double r,double h,double w,int tone){
-        sweep(t->polar(TAU*t,r,h),panel?32:max(80,(int)(r*32)),w,tone,true);
+        sweep(t->polar(TAU*t,r,h),panel?32:max(48,(int)(r*19)),w,tone,true);
     }
     static void arc(double a,double length,double r,double h,double w,int tone){
-        sweep(t->polar(a+length*t,r,h),max(14,(int)(abs(length)*r*6)),w,tone,false);
+        sweep(t->polar(a+length*t,r,h),max(9,(int)(abs(length)*r*3.4)),w,tone,false);
     }
     static void petal(double a,double start,double end,double bend,double h,double w,int tone){
-        sweep(t->polar(a+bend*sin(PI*t),start+(end-start)*t,h+.08*sin(PI*t)),panel?7:18,w,tone,false);
+        sweep(t->polar(a+bend*sin(PI*t),start+(end-start)*t,h+.08*sin(PI*t)),panel?7:12,w,tone,false);
     }
     // Sparkle star: two long horizontal needles, one shorter vertical needle and two short diagonal
     // needles. Each needle is a closed 8-facet solid, so a star is crisp from above and from the side.
@@ -123,7 +123,9 @@ class Relief {
     }
     static void cloud(boolean shards,boolean small){
         Random rng=new Random(517);
-        for(int i=0;i<(shards?6:12);i++){
+        // Keep both fragment meshes intact. Only the twelve live clouds get fewer stars.
+        int count=small?(shards?6:12):9;
+        for(int i=0;i<count;i++){
             double x,y,z;
             do{x=rng.nextDouble(-7,7);y=rng.nextDouble(-7,7);z=rng.nextDouble(-7,7);}
             while(x*x+y*y+z*z>49);
@@ -149,9 +151,9 @@ class Relief {
             }
             star(polar(a,6.79,-.34),.55,a,2,false);
             polygon(a,6.79,-.42,.55,4,.06,4);          // diamond frame around each corner star
-            bar(a,4.75,6.05,-.5,.06,3,.08,6);          // spoke from leaf tip to the corner
+            bar(a,4.75,6.05,-.5,.06,3,.08,3);          // spoke from leaf tip to the corner
             dot(a,5.4,-.5,.2,5);
-            leaf2(a,1.95,4.45,.62,-.6,.09,1,3,14);
+            leaf2(a,1.95,4.45,.62,-.6,.09,1,3,10);
             sparkle(a,3.2,-.6,.55,.18,.1,5);
             dart(m,ai-1.55,-.5,.75,.3,.07,5);          // notched arrow at every edge midpoint
         }
@@ -191,13 +193,14 @@ class Relief {
     }
     static void bez(List<P> out,P c,P b){
         P a=out.get(out.size()-1);
-        for(int k=1;k<=6;k++){
-            double t=k/6.0;
+        int steps=lite?3:5;
+        for(int k=1;k<=steps;k++){
+            double t=(double)k/steps;
             addPt(out,a.times((1-t)*(1-t)).add(c.times(2*t*(1-t))).add(b.times(t*t)));
         }
     }
     static List<P> arcPts(double a0,double a1,double r,double h){
-        int n=max(2,max((int)ceil(abs(a1-a0)*r/.25),(int)ceil(abs(a1-a0)/(TAU/72))));
+        int n=max(2,max((int)ceil(abs(a1-a0)*r/.32),(int)ceil(abs(a1-a0)/(TAU/(lite?36:64)))));
         List<P> l=new ArrayList<>();
         for(int i=0;i<=n;i++)addPt(l,polar(a0+(a1-a0)*i/n,r,h));
         return l;
@@ -205,6 +208,8 @@ class Relief {
     // Polyline with rounded corners (open: end points stay sharp).
     static List<P> rounded(List<P> c,boolean loop,double rc,double sp){
         int n=c.size();
+        // Do not subdivide straight runs as densely as the rounded corners.
+        if(lite)sp=max(sp,rc>.18?1.45:.65);
         P[] A=new P[n],B=new P[n];
         for(int i=0;i<n;i++){
             P p=c.get(i);
@@ -334,10 +339,10 @@ class Relief {
     // Four-point sparkle: long radial spike crossed by a short tangential one.
     static void sparkle(double a,double r,double h,double rad,double tan,double w,int tone){
         needle=true;
-        bar(a,r-rad,r+rad,h,w,tone,rad,6);
+        bar(a,r-rad,r+rad,h,w,tone,rad,2);
         P c=polar(a,r,h),et=new P(-sin(a),0,cos(a));
         List<P> l=new ArrayList<>();
-        for(int i=0;i<=4;i++)addPt(l,c.add(et.times(-tan+2*tan*i/4)));
+        for(int i=0;i<=2;i++)addPt(l,c.add(et.times(-tan+tan*i)));
         band(l,false,w*.8,TH,tone,tan);
         needle=false;
     }
@@ -352,7 +357,7 @@ class Relief {
     }
     // Leaf with a differently coloured side each; sharp tips.
     static void leaf2(double a,double rs,double re,double hw,double h,double w,int toneA,int toneB){
-        leaf2(a,rs,re,hw,h,w,toneA,toneB,40);
+        leaf2(a,rs,re,hw,h,w,toneA,toneB,28);
     }
     static void leaf2(double a,double rs,double re,double hw,double h,double w,int toneA,int toneB,int n){
         P er=new P(cos(a),0,sin(a)),et=new P(-sin(a),0,cos(a)),up=new P(0,h,0);

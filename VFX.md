@@ -28,7 +28,7 @@ Thêm tên sau `/betterorbitalstrike vfx`. Ví dụ `/betterorbitalstrike vfx ar
 | `stab_wave` | Các điểm Stab lan từ ngoài vào tâm theo hình X |
 | `collapse` | Vòng trên và vòng dưới cùng thu lại, không có cầu phép |
 | `shards` | Xem 10 giây cuối. Cầu vẫn xoay và giữ nguyên kích thước. Các nét tan lần lượt từ trên xuống trong 3 giây, rồi sao lơ lửng thêm 7 giây |
-| `stars` | Chỉ xem 144 ngôi sao bay trong không gian 3D |
+| `stars` | Chỉ xem 108 ngôi sao bay trong không gian 3D |
 | `sphere` | Cầu bung trong 2 giây, giữ 13 giây rồi tan và để lại sao trong 10 giây. Tổng 25 giây, không gây sát thương |
 
 ## Từng lớp nhỏ

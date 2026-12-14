@@ -38,17 +38,25 @@ abstract class StrikeRendererMixin {
         var base = state.renderState;
         var scale = Platform.scale(base.transformation().get(1));
         float diameter = scale.x();
-        float age = entity.tickCount + partialTick;
+        // Keep the angular phase on the render clock. Server samples still control
+        // opening, collapse and the start of the extra spin, never the angle itself.
+        float renderAge = entity.tickCount + partialTick;
+        float age = renderAge;
+        float extraTurn = 0;
         int duration = Math.round(scale.y());
         if (scale.z() > 0) {
             int sample = Math.round((scale.y()-duration)*1024);
-            float[] clock = betterorbitalstrike$clocks.computeIfAbsent(entity, key -> new float[3]);
+            float[] clock = betterorbitalstrike$clocks.computeIfAbsent(entity, key -> new float[5]);
             if (sample != clock[0]) {
                 clock[0] = sample;
                 clock[1] = age;
             }
             // Interpolate between authoritative samples, never reverse or outrun a stalled server.
             age = clock[2] = Math.max(clock[2],sample+Math.clamp(age-clock[1],0f,5f));
+            float dt = Math.clamp(renderAge-clock[3],0f,2f);
+            clock[3] = renderAge;
+            clock[4] += dt*.008f*Math.clamp(age-72-dt*.5f,0f,29f);
+            extraTurn = clock[4];
         }
         switch (model.getPath()) {
             case "arc_shards","arc_sparks","arc_stars","arc_pent","arc_hex","arc_sphere" -> {
@@ -71,14 +79,13 @@ abstract class StrikeRendererMixin {
         float end = Math.clamp((age-closeAt)/closing,0f,1f);
         float collapse = end*end*(3-2*end);
         if (closeAt>0) size *= 1-collapse;
-        float spinUp = Math.max(0,age-72);
         float angle = switch (model.getPath()) {
-            case "arc_seal" -> age*.035f + spinUp*spinUp*.004f;
-            case "arc_cross" -> -spinUp*spinUp*.004f;
-            case "arc_gate" -> -age*.16f;
-            case "stab_mark" -> age*.14f;
-            case "stab_halo" -> -age*.21f;
-            default -> age*rate;
+            case "arc_seal" -> renderAge*.035f + extraTurn;
+            case "arc_cross" -> -extraTurn;
+            case "arc_gate" -> -renderAge*.16f;
+            case "stab_mark" -> renderAge*.14f;
+            case "stab_halo" -> -renderAge*.21f;
+            default -> renderAge*rate;
         };
         var turn = new Quaternionf().rotateY(angle);
         var offset = new Vector3f();
@@ -87,7 +94,7 @@ abstract class StrikeRendererMixin {
         if (model.getPath().equals("stab_halo")) {
             float approach = Math.max(0,1-age/10);
             offset.y = 6*approach + 2*collapse;
-            turn.rotateX(.48f).rotateY(age*.32f);
+            turn.rotateX(.48f).rotateY(renderAge*.32f);
         }
         if (model.getPath().equals("stab_mark")) size *= 1+.36f*(float)Math.sin(Math.PI*end);
         Transformation transform = new Transformation(offset, turn, new Vector3f(size, Math.min(size, 120),size), null);
