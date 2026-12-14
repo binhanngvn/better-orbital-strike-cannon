@@ -21,6 +21,30 @@ class Relief {
     static boolean panel;
     static final double TAU=2*PI;
     static final List<Quad> mesh=new ArrayList<>();
+    record Stroke(int first,int sections,int sides,boolean closed) {}
+    static final List<Stroke> strokes=new ArrayList<>();
+    // Adjacent quads around one cross-section must disappear together.
+    static void writeStrokes(Path path)throws IOException{
+        try(var out=new DataOutputStream(new BufferedOutputStream(Files.newOutputStream(path)))){
+            out.writeInt(mesh.size());
+            int index=0;
+            for(Stroke stroke:strokes){
+                if(index!=stroke.first)throw new IOException("Untracked stroke in "+path);
+                out.writeShort(stroke.sections);
+                out.writeByte(stroke.sides);
+                out.writeBoolean(stroke.closed);
+                for(int i=0;i<stroke.sections;i++){
+                    P mid=new P(0,0,0);
+                    for(int j=0;j<stroke.sides;j++){
+                        Quad q=mesh.get(index++);
+                        mid=mid.add(q.a).add(q.b).add(q.c).add(q.d);
+                    }
+                    mid.times(1.0/(4*stroke.sides)).write(out);
+                }
+            }
+            if(index!=mesh.size())throw new IOException("Incomplete stroke map in "+path);
+        }
+    }
     static final P UP=new P(0,1,0);
     static P polar(double a,double r,double h){return new P(r*cos(a),h,r*sin(a));}
     static void tri(int tone,P a,P b,P c){mesh.add(new Quad(tone,a,b,c,c));}
@@ -36,6 +60,7 @@ class Relief {
     // Parallel section rings share their vertices. Open curves taper to a single point.
     static void sweep(Path3 path,int steps,double width,int tone,boolean loop){
         int sides=panel?4:width<.074?8:12;
+        strokes.add(new Stroke(mesh.size(),steps,sides,loop));
         P[][] section=new P[steps+1][sides];
         for(int i=0;i<=(loop?steps-1:steps);i++){
             double t=(double)i/steps;
@@ -85,6 +110,7 @@ class Relief {
         }
     }
     static void star(P c,double radius,double angle,int tone,boolean large){
+        strokes.add(new Stroke(mesh.size(),5,8,false));
         P e0=polar(angle,1,0),e1=polar(angle+PI/2,1,0);
         double w=radius*.085;
         needle3(c,e0,UP,e1,radius,w,tone);
@@ -206,6 +232,7 @@ class Relief {
         double total=0;
         for(int i=1;i<n;i++){total+=dist(pts.get(i-1),pts.get(i));at[i]=total;}
         int S=lite?4:8;
+        strokes.add(new Stroke(mesh.size(),loop?n:n-1,S,loop));
         P[][] sec=new P[n][S];
         for(int i=0;i<n;i++){
             P prev=pts.get(loop?(i+n-1)%n:max(i-1,0)),next=pts.get(loop?(i+1)%n:min(i+1,n-1));
@@ -505,8 +532,11 @@ class Relief {
         for(String id:List.of("arc_stars","arc_shards","arc_sparks","arc_hex","arc_pent","arc_seal","arc_cross","arc_gate","arc_sphere",
                 "stab_halo","stab_mark","solar_rim","solar_core","solar_dial","solar_wave","ion_rim","ion_core","ion_dial","ion_wave")){
             mesh.clear();
+            strokes.clear();
             panel=id.equals("arc_hex")||id.equals("arc_pent");
             shape(id);
+            if(panel || id.equals("arc_sphere") || id.equals("arc_stars") || id.equals("arc_shards") || id.equals("arc_sparks"))
+                writeStrokes(root.resolve("mesh/item/"+id+".strokes"));
             String theme=id.startsWith("solar")||id.equals("arc_cross")?"sun":id.startsWith("arc")?"astral":"ice";
             try(var out=new DataOutputStream(new BufferedOutputStream(Files.newOutputStream(root.resolve("mesh/item/"+id+".bin"))))){
                 out.writeInt(mesh.size());

@@ -2,7 +2,6 @@ package com.binhanngvn.betterorbitalstrike.client;
 
 import com.binhanngvn.betterorbitalstrike.ArcaneField;
 import com.mojang.math.Transformation;
-import com.binhanngvn.betterorbitalstrike.StrikeVfx;
 import com.binhanngvn.betterorbitalstrike.FieldLayout;
 import static com.binhanngvn.betterorbitalstrike.FieldLayout.*;
 import org.joml.Quaternionf;
@@ -33,19 +32,17 @@ public final class FieldShell {
 
     public static Transformation frame(int index,float age) {
         float radius=96*ArcaneField.size(age);
-        float dissolve=Math.clamp((age-split(index)+8)/8f,0f,1f);
-        float local=Math.max(.001f,1-dissolve*dissolve*(3-2*dissolve));
         var orientation=FieldLayout.orientation(age);
         if (index>=0 && index<32) {
             Face face=face(index);
             var offset=orientation.transform(new Vector3f(face.center())).mul(radius);
-            float width=face.width()*radius*local;
+            float width=face.width()*radius;
             return new Transformation(offset,orientation.mul(face.basis()),new Vector3f(width,width*.20f,width),null);
         }
-        if (index>=35) return constellation(index-35,age,radius,local);
+        if (index>=35) return constellation(index-35,age,radius);
         // Three orbits, with different inclinations and radii. None shares a pole.
         int orbit=Math.clamp(index-32,0,2);
-        float width=radius*(1.90f+.12f*orbit)*Math.max(.001f,1-Math.clamp((age-ArcaneField.DURATION)/StrikeVfx.MELT,0f,1f));
+        float width=radius*(1.90f+.12f*orbit);
         var turn=new Quaternionf().rotateY(orbit*2.0944f+age*.009f)
                 .rotateX(.5f+orbit*.64f).rotateY(age*(orbit==1?-.021f:.016f));
         return new Transformation(null,turn,new Vector3f(width,width*.62f,width),null);
@@ -54,9 +51,9 @@ public final class FieldShell {
     // Each cloud is one baked mesh. Its stars move in an inclined orbit with a
     // slow vertical drift and radial breathing, all bounded by the inner hull.
 
-    private static Transformation constellation(int i,float age,float radius,float local) {
+    private static Transformation constellation(int i,float age,float radius) {
         Cloud cloud=cloudAt(i,age,radius);
-        return new Transformation(cloud.pos(),cloud.turn(),new Vector3f(cloud.width()*local),null);
+        return new Transformation(cloud.pos(),cloud.turn(),new Vector3f(cloud.width()),null);
     }
 
     // The two smaller copies of each inner constellation start at the original
@@ -65,10 +62,7 @@ public final class FieldShell {
         boolean second=group>=47;
         int index=second?group-12:group;
         float split=split(index);
-        float remaining=StrikeVfx.VISUAL_END-split-age;
         float travel=1-(float)Math.exp(-age/15f);
-        float fade=Math.clamp(remaining/19f,0f,1f);
-        fade=fade*fade*(3-2*fade);
         float a=index*2.399963f;
         Vector3f direction=new Vector3f((float)Math.cos(a),.8f*(float)Math.sin(3*a),(float)Math.sin(a)).normalize();
         Vector3f pos;
@@ -76,14 +70,14 @@ public final class FieldShell {
         float width;
         if(index<35) {
             turn=FieldLayout.orientation(split);
-            pos=index<32 ? turn.transform(new Vector3f(face(index).center())).mul(96) : new Vector3f(direction).mul(2);
+            pos=index<32 ? turn.transform(new Vector3f(face(index).center())).mul(96) : new Vector3f(direction).mul(91);
             direction.mul(.36f).add(new Vector3f(pos).normalize()).normalize();
-            width=9+45*travel;
+            width=44+10*travel;
         } else {
             Cloud cloud=cloudAt(index-35,split,96);
             pos=cloud.pos();
             turn=cloud.turn();
-            width=cloud.width()*(.24f+.85f*travel);
+            width=cloud.width()*(1+.09f*travel);
             if(second)direction.negate();
         }
         pos.fma(travel*(index<32?14:33),direction);
@@ -92,7 +86,7 @@ public final class FieldShell {
                 travel*3.4f*(float)Math.cos(bob*.71f));
         turn.rotateY(age*(second?-.012f:.012f));
         turn.rotateX((second?-1:1)*travel*1.5f).rotateY(travel*a*.024f);
-        return new Transformation(pos,turn,new Vector3f(width*Math.max(.001f,fade)),null);
+        return new Transformation(pos,turn,new Vector3f(width),null);
     }
 
     private FieldShell() {}

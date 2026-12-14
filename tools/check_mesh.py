@@ -44,6 +44,16 @@ with ZipFile(bundle) as outer:
                         if u!=v:edges[u,v]+=1
                 for (u,v),n in edges.items():
                     assert n==1 and edges[v,u]==1,(part,u,v,n,edges[v,u])
+                if part in {"arc_pent","arc_hex","arc_stars","arc_sphere","arc_sparks","arc_shards"}:
+                    strokes=jar.read(root+"mesh/item/"+part+".strokes")
+                    assert struct.unpack_from(">I",strokes)[0]==count
+                    offset,total=4,0
+                    while offset<len(strokes):
+                        sections,sides,closed=struct.unpack_from(">HB?",strokes,offset)
+                        assert sections and sides
+                        total+=sections*sides
+                        offset+=4+12*sections
+                    assert total==count and offset==len(strokes),part
                 faces[part]=count
             sphere = sum(faces["arc_"+p]*n for p,n in (("hex",20),("pent",12),("sphere",3),("stars",12)))
             burst = 35*faces["arc_shards"]+24*faces["arc_sparks"]

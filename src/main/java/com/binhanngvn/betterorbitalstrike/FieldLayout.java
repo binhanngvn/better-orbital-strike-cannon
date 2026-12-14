@@ -73,6 +73,7 @@ public final class FieldLayout {
         return new Quaternionf().rotateY(age*.006f).rotateX(.31f+Math.min(age,ArcaneField.DURATION)*.003f);
     }
 
+    public static final int TRACE_TICKS=20;
     private static final int[] SPLITS=splitTimes();
     private static int[] splitTimes(){
         int[] result=new int[47];
@@ -85,7 +86,7 @@ public final class FieldLayout {
         }
         for(int i=35;i<47;i++) heights[i]=cloudAt(i-35,ArcaneField.DURATION,1).pos.y;
         for(int i=0;i<47;i++){
-            int delay=Math.round((1-heights[i]/max)*.5f*(StrikeVfx.MELT-8))+8;
+            int delay=Math.round((1-heights[i]/max)*.5f*(StrikeVfx.MELT-TRACE_TICKS))+TRACE_TICKS;
             result[i]=ArcaneField.DURATION+(i>=32 && i<35 ? StrikeVfx.MELT : delay);
         }
         return result;
