@@ -4,7 +4,7 @@ Gõ `/betterorbitalstrike vfx` rồi bấm phím cách và Tab để chọn tên
 
 | Lệnh | Nội dung |
 | --- | --- |
-| `/betterorbitalstrike vfx all` | Xem Stab, Nuke, LawNuke và toàn bộ Nuke Clear, khoảng 49,5 giây ở 20 TPS |
+| `/betterorbitalstrike vfx all` | Xem Stab, Nuke, LawNuke và toàn bộ Nuke Clear, khoảng 44,5 giây ở 20 TPS |
 | `/betterorbitalstrike vfx stop` | Dừng phần bạn đang xem và hủy các phần chưa chạy |
 | `/betterorbitalstrike vfx stab_shot` | Vòng ngắm và quầng sáng Stab |
 | `/betterorbitalstrike vfx nuke_shot` | Vòng Nuke màu xanh |
@@ -27,9 +27,9 @@ Thêm tên sau `/betterorbitalstrike vfx`. Ví dụ `/betterorbitalstrike vfx ar
 | `arrows` | Bốn mũi tên lớn theo đường chéo |
 | `stab_wave` | Các điểm Stab lan từ ngoài vào tâm theo hình X |
 | `collapse` | Vòng trên và vòng dưới cùng thu lại, không có cầu phép |
-| `shards` | Xem riêng cảnh vỏ cầu và sao bên trong tách thành sao nhỏ rồi bay ra mọi hướng |
+| `shards` | Xem 10 giây cuối. Vỏ cầu tan từ trên xuống trong 3 giây, rồi sao lơ lửng thêm 7 giây |
 | `stars` | Chỉ xem 144 ngôi sao bay trong không gian 3D |
-| `sphere` | Cầu phép trong 30 giây, không gây sát thương |
+| `sphere` | Cầu bung trong 2 giây, giữ 13 giây rồi tan và để lại sao trong 10 giây. Tổng 25 giây, không gây sát thương |
 
 ## Từng lớp nhỏ
 

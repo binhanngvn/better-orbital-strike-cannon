@@ -24,7 +24,7 @@ Download [better-orbital-strike-cannon-1.3.0-1.21.11-26.x.jar](https://github.co
 
 Both patterns use a single release height based on the selected block. On flat ground, impact occurs on tick 24. Detonation starts 20 ticks later and moves outward. Before release, average server tick time determines the batch size. Nuke uses 6, 9 or 12 ticks and LawNuke uses 17, 24 or 34 ticks. Each TNT retains its original power. The timing can affect terrain and entity interactions. On slopes, some drops can detonate above the ground. The four animated layers contract on detonation. Temporary chunk tickets keep the strike area active during the drop. Terrain loading times out after 400 ticks.
 
-Nuke Clear raises a spinning core, plays a harmless burst and opens an overhead portal. The portal releases LawNuke, followed by four inward-moving lines of Stab strikes. A rotating ground seal collapses into a 96-block-radius magic field lasting 600 ticks. While inside, players receive the ?????? effect, take 2 points of magic damage every 20 ticks and receive only 10% of normal healing. Leaving restores normal healing immediately.
+Nuke Clear raises a spinning core, plays a harmless burst and opens an overhead portal. The portal releases LawNuke, followed by four inward-moving lines of Stab strikes. A rotating ground seal collapses into a 96-block-radius magic field lasting 300 ticks, including 40 ticks of expansion. While inside, players receive the ?????? effect, take 2 points of magic damage every 20 ticks and receive only 10% of normal healing. Leaving restores normal healing immediately.
 
 Large strikes can still slow a server. Try them in a disposable world first.
 
@@ -44,6 +44,6 @@ Gradle runs `tools/Relief.java` to generate the meshes and atlas palettes. After
 
 ## Visual previews
 
-Rings use continuous rounded profiles and tapered tips. Stars have long and short rays with raised poles so they keep their silhouette from the side. All layers use solid meshes. The shell and inner stars break into smaller stars during the final 24 ticks of the field. Use `/betterorbitalstrike vfx shards` for the breakup alone.
+Rings use continuous rounded profiles and tapered tips. Stars have long and short rays with raised poles so they keep their silhouette from the side. All layers use solid meshes. After 15 seconds the magic ends. The shell dissolves from top to bottom over 3 seconds, then the small stars hover for 7 more seconds. These times assume 20 TPS. Use `/betterorbitalstrike vfx shards` for the breakup alone.
 
 Use `/betterorbitalstrike vfx all` for the full sequence, `/betterorbitalstrike vfx list` for the available parts or `/betterorbitalstrike vfx stop` to cancel your current preview. Use Tab to select a part. An optional block position follows the part name. Previews are visible to nearby players and spawn displays only. See the [Vietnamese command guide](VFX.md).

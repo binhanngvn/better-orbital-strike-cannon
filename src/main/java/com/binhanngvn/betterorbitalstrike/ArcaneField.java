@@ -15,7 +15,8 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.effect.*;
 
 public final class ArcaneField {
-    public static final int DURATION = 600;
+    public static final int GROWTH = 40;
+    public static final int DURATION = GROWTH + 260;
     private static final Map<ServerLevel, List<Zone>> zones = new IdentityHashMap<>();
     private static final Map<ServerPlayer, Integer> exposure = new IdentityHashMap<>();
     private static final Holder<MobEffect> MARK = Registry.registerForHolder(BuiltInRegistries.MOB_EFFECT,
@@ -25,8 +26,8 @@ public final class ArcaneField {
     private record Zone(BlockPos origin, long start) {}
 
     public static float size(float age) {
-        float remaining = Math.max(0, 1 - age / 28f);
-        return (1 - remaining * remaining * remaining) * Math.min(1, Math.max(0, (DURATION-age)/10f));
+        float remaining = Math.max(0, 1 - age / GROWTH);
+        return 1 - remaining * remaining * remaining;
     }
 
     public static boolean inside(ServerPlayer player) {
@@ -34,7 +35,9 @@ public final class ArcaneField {
         var active = zones.get(level);
         if (active == null || player.isSpectator() || !player.isAlive()) return false;
         for (var zone : active) {
-            double r = 96 * size(level.getGameTime() - zone.start);
+            long age=level.getGameTime()-zone.start;
+            if(age>=DURATION) continue;
+            double r = 96 * size(age);
             var p = zone.origin;
             if (r > 0 && player.distanceToSqr(p.getX()+.5,p.getY()+1.5,p.getZ()+.5) <= r*r) return true;
         }

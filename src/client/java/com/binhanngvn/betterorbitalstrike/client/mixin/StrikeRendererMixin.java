@@ -1,6 +1,7 @@
 package com.binhanngvn.betterorbitalstrike.client.mixin;
 
 import com.binhanngvn.betterorbitalstrike.Platform;
+import com.binhanngvn.betterorbitalstrike.ArcaneField;
 import com.binhanngvn.betterorbitalstrike.StrikeVfx;
 import com.binhanngvn.betterorbitalstrike.client.FieldShell;
 import com.mojang.math.Transformation;
@@ -52,6 +53,11 @@ abstract class StrikeRendererMixin {
         switch (model.getPath()) {
             case "arc_shards","arc_sparks","arc_stars","arc_pent","arc_hex","arc_sphere" -> {
                 boolean split=model.getPath().equals("arc_shards") || model.getPath().equals("arc_sparks");
+                // The shards preview starts with the fully expanded shell.
+                if(duration>ArcaneField.DURATION){
+                    duration-=ArcaneField.DURATION;
+                    age+=ArcaneField.DURATION;
+                }
                 Transformation frame=split?FieldShell.fragments(duration-1,age):FieldShell.frame(duration-1,age);
                 state.renderState=new Display.RenderState(t -> frame,base.billboardConstraints(),
                         base.brightnessOverride(),base.shadowRadius(),base.shadowStrength(),base.glowColorOverride());

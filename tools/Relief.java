@@ -25,9 +25,17 @@ class Relief {
     static P polar(double a,double r,double h){return new P(r*cos(a),h,r*sin(a));}
     static void tri(int tone,P a,P b,P c){mesh.add(new Quad(tone,a,b,c,c));}
 
+    // Smooth lambert-like gradient around a tube: the lit side faces up in the local frame, so
+    // spinning rings keep a steady highlight. Spans four palette steps (tone-1 to tone+2) instead of three.
+    static int tubeShade(int tone,double mid){
+        double lit=pow(.5+.5*cos(mid-1.15),1.5);
+        int level=tone-1+(int)Math.round(lit*3);
+        return max(0,min(5,level));
+    }
+
     // Parallel section rings share their vertices. Open curves taper to a single point.
     static void sweep(Path3 path,int steps,double width,int tone,boolean loop){
-        int sides=panel?4:width<.074?6:8;
+        int sides=panel?4:width<.074?8:12;
         P[][] section=new P[steps+1][sides];
         for(int i=0;i<=(loop?steps-1:steps);i++){
             double t=(double)i/steps;
@@ -44,7 +52,7 @@ class Relief {
         if(loop)section[steps]=section[0];
         for(int i=0;i<steps;i++)for(int j=0;j<sides;j++){
             int k=(j+1)%sides;
-            int shade=tone+new int[]{0,1,2,1,0,1,2,1}[((j+1)*8/sides+7)%8];
+            int shade=panel?tone+1:tubeShade(tone,TAU*(j+1)/sides);
             P a=section[i][j],b=section[i][k],c=section[i+1][k],d=section[i+1][j];
             if(!loop && i==0)tri(shade,a,c,d);
             else if(!loop && i==steps-1)tri(shade,a,b,c);
@@ -52,39 +60,40 @@ class Relief {
         }
     }
     static void ring(double r,double h,double w,int tone){
-        sweep(t->polar(TAU*t,r,h),panel?32:max(48,(int)(r*24)),w,tone,true);
+        sweep(t->polar(TAU*t,r,h),panel?32:max(80,(int)(r*32)),w,tone,true);
     }
     static void arc(double a,double length,double r,double h,double w,int tone){
-        sweep(t->polar(a+length*t,r,h),max(10,(int)(abs(length)*r*4)),w,tone,false);
+        sweep(t->polar(a+length*t,r,h),max(14,(int)(abs(length)*r*6)),w,tone,false);
     }
     static void petal(double a,double start,double end,double bend,double h,double w,int tone){
-        sweep(t->polar(a+bend*sin(PI*t),start+(end-start)*t,h+.08*sin(PI*t)),panel?7:12,w,tone,false);
+        sweep(t->polar(a+bend*sin(PI*t),start+(end-start)*t,h+.08*sin(PI*t)),panel?7:18,w,tone,false);
     }
-    static void star(P center,double radius,double angle,int tone,boolean large){
-        // Long cardinal rays, shorter diagonal rays and two raised poles form a single solid.
-        int n=large?16:8;
-        P[] border=new P[n];
-        for(int i=0;i<n;i++){
-            double length=(i&1)==1?(large?.23:.245):large && i%4==2?.53:1;
-            border[i]=center.add(polar(angle+TAU*i/n,radius*length,0));
+    // Sparkle star: two long horizontal needles, one shorter vertical needle and two short diagonal
+    // needles. Each needle is a closed 8-facet solid, so a star is crisp from above and from the side.
+    static final P LIGHT=new P(-.35,.85,.4).unit();
+    static double dot(P a,P b){return a.x*b.x+a.y*b.y+a.z*b.z;}
+    static P cross(P a,P b){return new P(a.y*b.z-a.z*b.y,a.z*b.x-a.x*b.z,a.x*b.y-a.y*b.x);}
+    static void needle3(P c,P d,P p1,P p2,double len,double w,int tone){
+        P[] tips={c.add(d.times(len)),c.sub(d.times(len))};
+        P[] ring={c.add(p1.times(w)),c.add(p2.times(w)),c.sub(p1.times(w)),c.sub(p2.times(w))};
+        for(P tip:tips)for(int i=0;i<4;i++){
+            P a=ring[i],b=ring[(i+1)%4];
+            P n=cross(a.sub(tip),b.sub(tip));
+            if(dot(n,tip.add(a).add(b).times(1.0/3).sub(c))<0){P t=a;a=b;b=t;n=n.times(-1);}
+            double lit=dot(n.unit(),LIGHT);
+            tri(max(0,min(5,tone-1+(int)Math.round((lit+1)/2*3))),tip,a,b);
         }
-        // Pinch the shoulders in toward both poles so a side view also has a star silhouette.
-        for(int side:new int[]{1,-1}){
-            P tip=center.add(UP.times(radius*side));
-            P[] waist=new P[n];
-            for(int i=0;i<n;i++){
-                double a=angle+TAU*i/n;
-                waist[i]=center.add(polar(a,radius*((i&1)==0?.19:.126),radius*side*.17));
-            }
-            for(int i=0;i<n;i++){
-                int j=(i+1)%n;
-                int light=i%2==0?2:0;
-                int k=side>0?i:j,l=side>0?j:i;
-                int shade=light==0?max(1,tone-1):min(5,tone+2+(i%4==0?1:0));
-                mesh.add(new Quad(shade,border[k],waist[k],waist[l],border[l]));
-                tri(light==0?min(5,tone+2):tone,tip,waist[l],waist[k]);
-            }
-        }
+    }
+    static void star(P c,double radius,double angle,int tone,boolean large){
+        P e0=polar(angle,1,0),e1=polar(angle+PI/2,1,0);
+        double w=radius*.085;
+        needle3(c,e0,UP,e1,radius,w,tone);
+        needle3(c,e1,UP,e0,radius,w,tone);
+        needle3(c,UP,e0,e1,radius*.62,w*.95,tone);
+        double dl=radius*(large?.46:.34),dw=w*.7;
+        P d0=e0.add(e1).unit(),d1=e0.sub(e1).unit();
+        needle3(c,d0,UP,d1,dl,dw,tone);
+        needle3(c,d1,UP,d0,dl,dw,tone);
     }
     static void cloud(boolean shards,boolean small){
         Random rng=new Random(517);
@@ -97,20 +106,344 @@ class Relief {
         }
     }
     static void facet(int n){
-        // Recess borders into their own face to avoid coincident seams between neighbours.
+        double keep=TH;
+        TH=.06;
+        lite=true;
+        double seg=TAU/n,ai=6.95*cos(PI/n);          // inner-border apothem
+        List<P> outer=new ArrayList<>(),inner=new ArrayList<>();
+        for(int i=0;i<n;i++){outer.add(polar(seg*i,7.44,0));inner.add(polar(seg*i,6.95,-.29));}
+        band(rounded(outer,true,.22,.7),true,.105,TH,1,0);
+        band(rounded(inner,true,.3,.7),true,.07,TH,3,0);
         for(int i=0;i<n;i++){
-            double a=TAU*i/n;
-            P p=polar(a,7.44,0),q=polar(a+TAU/n,7.44,0);
-            sweep(t->p.times(1-t).add(q.times(t)),4,.105,1,false);
-            P u=polar(a+.05,7,-.29),v=polar(a+TAU/n-.05,7,-.29);
-            sweep(t->u.times(1-t).add(v.times(t)),4,.058,2,false);
-            star(polar(a,6.79,-.34),.37,a,2,false);
-            petal(a,1.71,3.92,.145,-.6,.095,1);
-            petal(a,1.71,3.92,-.145,-.6,.095,2);
+            double a=seg*i,m=a+seg/2;
+            P v0=inner.get(i),v1=inner.get((i+1)%n),in=polar(m,-1,0);
+            for(int k=1;k<=3;k++){                     // three small ticks on every inner edge
+                P pt=lerp(v0,v1,k*.25).add(new P(0,-.11,0));
+                bar3(pt,pt.add(in.times(k==2?.5:.32)),.05,k==2?5:3);
+            }
+            star(polar(a,6.79,-.34),.55,a,2,false);
+            polygon(a,6.79,-.42,.55,4,.06,4);          // diamond frame around each corner star
+            bar(a,4.75,6.05,-.5,.06,3,.08,6);          // spoke from leaf tip to the corner
+            dot(a,5.4,-.5,.2,5);
+            leaf2(a,1.95,4.45,.62,-.6,.09,1,3,14);
+            sparkle(a,3.2,-.6,.55,.18,.1,5);
+            dart(m,ai-1.55,-.5,.75,.3,.07,5);          // notched arrow at every edge midpoint
         }
-        ring(1.43,-.68,.082,2);
+        ringBand(1.43,-.68,.1,3);
+        ringBand(1.05,-.68,.05,5);
+        for(int i=0;i<12;i++)bar(rad(i*30),1.6,1.85,-.68,.05,5,.08,2);
         star(new P(0,-.75,0),1.12,PI/4,2,true);
+        TH=keep;
+        lite=false;
     }
+    static void bar3(P a,P b,double w,int tone){
+        List<P> l=new ArrayList<>();
+        for(int i=0;i<=3;i++)l.add(lerp(a,b,i/3.0));
+        band(l,false,w,TH,tone,dist(a,b)*.3);
+    }
+
+    // ===================== HUD relief (matches the flat 512px reference art) =====================
+    // Every line is a flat, chamfered ribbon: it reads as a crisp 2D line from above and keeps a
+    // visible thickness from the side, so it never vanishes edge-on and never looks like a pipe.
+    static final double K=7.7/250;   // reference art pixels (radius 250 px) -> model units
+    static double TH=.075;     // ribbon thickness
+    static boolean needle;           // taper ribbon ends to a needle instead of a rounded cap
+    static boolean lite;             // 4-sided ribbon profile (panels): half the quads of the chamfered one
+    static double px(double v){return v*K;}
+    static double rad(double deg){return toRadians(deg);}
+    static double len(P p){return sqrt(p.x*p.x+p.y*p.y+p.z*p.z);}
+    static double dist(P a,P b){return len(a.sub(b));}
+    static P lerp(P a,P b,double t){return a.times(1-t).add(b.times(t));}
+    static void addPt(List<P> l,P p){
+        if(!l.isEmpty()&&dist(l.get(l.size()-1),p)<1e-9)return;
+        l.add(p);
+    }
+    static void lineTo(List<P> out,P q,double sp){
+        P p=out.get(out.size()-1);
+        int n=max(1,(int)ceil(dist(p,q)/sp));
+        for(int k=1;k<=n;k++)addPt(out,lerp(p,q,(double)k/n));
+    }
+    static void bez(List<P> out,P c,P b){
+        P a=out.get(out.size()-1);
+        for(int k=1;k<=6;k++){
+            double t=k/6.0;
+            addPt(out,a.times((1-t)*(1-t)).add(c.times(2*t*(1-t))).add(b.times(t*t)));
+        }
+    }
+    static List<P> arcPts(double a0,double a1,double r,double h){
+        int n=max(2,max((int)ceil(abs(a1-a0)*r/.25),(int)ceil(abs(a1-a0)/(TAU/72))));
+        List<P> l=new ArrayList<>();
+        for(int i=0;i<=n;i++)addPt(l,polar(a0+(a1-a0)*i/n,r,h));
+        return l;
+    }
+    // Polyline with rounded corners (open: end points stay sharp).
+    static List<P> rounded(List<P> c,boolean loop,double rc,double sp){
+        int n=c.size();
+        P[] A=new P[n],B=new P[n];
+        for(int i=0;i<n;i++){
+            P p=c.get(i);
+            if(loop||(i>0&&i<n-1)){
+                P a=c.get((i+n-1)%n),b=c.get((i+1)%n);
+                double d=min(rc,.5*min(dist(p,a),dist(p,b)));
+                A[i]=p.add(a.sub(p).unit().times(d));
+                B[i]=p.add(b.sub(p).unit().times(d));
+            }else{A[i]=p;B[i]=p;}
+        }
+        List<P> out=new ArrayList<>();
+        out.add(A[0]);
+        for(int i=0;i<n;i++){
+            if(i>0)lineTo(out,A[i],sp);
+            if(loop||(i>0&&i<n-1))bez(out,c.get(i),B[i]);
+        }
+        if(loop)lineTo(out,A[0],sp);
+        return out;
+    }
+    // Flat ribbon with chamfered edges. tone = colour of the top face; bevel and sides step darker.
+    static void band(List<P> pts,boolean loop,double w,double thick,int tone,double cap){
+        int n=pts.size();
+        if(loop&&n>2&&dist(pts.get(0),pts.get(n-1))<1e-9){pts=pts.subList(0,n-1);n--;}
+        double[] at=new double[n];
+        double total=0;
+        for(int i=1;i<n;i++){total+=dist(pts.get(i-1),pts.get(i));at[i]=total;}
+        int S=lite?4:8;
+        P[][] sec=new P[n][S];
+        for(int i=0;i<n;i++){
+            P prev=pts.get(loop?(i+n-1)%n:max(i-1,0)),next=pts.get(loop?(i+1)%n:min(i+1,n-1));
+            P f=next.sub(prev).unit();
+            P u=new P(f.z,0,-f.x).unit();
+            P v=new P(f.y*u.z,f.z*u.x-f.x*u.z,-f.y*u.x);
+            double s=1;
+            if(!loop){
+                double d=min(at[i],total-at[i]);
+                s=cap<=0||d>=cap?1:needle?d/cap:sqrt(max(0,1-pow(1-d/cap,2)));
+                if(i==0||i==n-1)s=0;
+            }
+            double hw=w*.5*s,ht=thick*.5*s,c=min(thick*.4,w*.3)*s;
+            double[][] k=lite?new double[][]{{hw,-ht},{hw,ht},{-hw,ht},{-hw,-ht}}
+                :new double[][]{{hw,-ht+c},{hw,ht-c},{hw-c,ht},{-hw+c,ht},{-hw,ht-c},{-hw,-ht+c},{-hw+c,-ht},{hw-c,-ht}};
+            for(int j=0;j<S;j++)sec[i][j]=pts.get(i).add(u.times(k[j][0])).add(v.times(k[j][1]));
+        }
+        int[] shade=lite?new int[]{tone-2,tone,tone-2,tone}:new int[]{tone-2,tone-1,tone,tone-1,tone-2,tone-1,tone,tone-1};
+        int last=loop?n:n-1;
+        for(int i=0;i<last;i++){
+            P[] s0=sec[i],s1=sec[(i+1)%n];
+            for(int j=0;j<S;j++){
+                int k=(j+1)%S,t=max(0,min(5,shade[j]));
+                P a=s0[j],b=s0[k],c=s1[k],d=s1[j];
+                if(!loop&&i==0)tri(t,a,c,d);
+                else if(!loop&&i==n-2)tri(t,a,b,c);
+                else mesh.add(new Quad(t,a,b,c,d));
+            }
+        }
+    }
+    static void arcBand(double a0,double a1,double r,double h,double w,int tone){
+        band(arcPts(a0,a1,r,h),false,w,TH,tone,w*.6);
+    }
+    static void ringBand(double r,double h,double w,int tone){
+        band(arcPts(0,TAU,r,h),true,w,TH,tone,0);
+    }
+    static void radialBand(double a,double r0,double r1,double h,double w,int tone,double cap){
+        List<P> l=new ArrayList<>();
+        for(int i=0;i<=8;i++)addPt(l,polar(a,r0+(r1-r0)*i/8,h));
+        band(l,false,w,TH,tone,cap);
+    }
+    static void dot(double a,double r,double h,double d,int tone){
+        band(arcPts(a-d/(2*r),a+d/(2*r),r,h),false,d,TH,tone,d*.5);
+    }
+    static void chevron(double a,double r,double h,double length,double half,double w,int tone){
+        P er=new P(cos(a),0,sin(a)),et=new P(-sin(a),0,cos(a));
+        P tip=er.times(r).add(new P(0,h,0));
+        P back=tip.sub(er.times(length));
+        List<P> c=List.of(back.add(et.times(half)),tip,back.sub(et.times(half)));
+        band(rounded(c,false,w*1.4,.2),false,w,TH,tone,w*.6);
+    }
+    static void polygon(double a,double r,double h,double pr,int n,double w,int tone){
+        List<P> c=new ArrayList<>();
+        for(int i=0;i<n;i++)c.add(polar(a+TAU*i/n+PI,pr,0).add(polar(a,r,h)));
+        band(rounded(c,true,w*1.5,.15),true,w,TH,tone,0);
+    }
+    static List<P> leaf(double a,double rs,double re,double hw,double h){
+        P er=new P(cos(a),0,sin(a)),et=new P(-sin(a),0,cos(a));
+        List<P> l=new ArrayList<>();
+        int n=30;
+        for(int i=0;i<=n;i++){
+            double t=(double)i/n;
+            l.add(er.times(rs+(re-rs)*t).add(et.times(hw*sin(PI*t))).add(new P(0,h,0)));
+        }
+        for(int i=n-1;i>=1;i--){
+            double t=(double)i/n;
+            l.add(er.times(rs+(re-rs)*t).sub(et.times(hw*sin(PI*t))).add(new P(0,h,0)));
+        }
+        return l;
+    }
+    // Solid annular-sector plate (closed, bevel-free) used under the outlined blue blocks.
+    static void plate(double r1,double r2,double a0,double a1,double y,double th,int top,int side){
+        int na=max(10,(int)ceil((a1-a0)*r2/.25)),nr=4;
+        P[][] T=new P[na+1][nr+1],B=new P[na+1][nr+1];
+        for(int i=0;i<=na;i++)for(int j=0;j<=nr;j++){
+            double a=a0+(a1-a0)*i/na,r=r1+(r2-r1)*j/nr;
+            T[i][j]=polar(a,r,y+th/2);
+            B[i][j]=polar(a,r,y-th/2);
+        }
+        for(int i=0;i<na;i++)for(int j=0;j<nr;j++){
+            mesh.add(new Quad(top,T[i][j],T[i+1][j],T[i+1][j+1],T[i][j+1]));
+            mesh.add(new Quad(top,B[i][j],B[i][j+1],B[i+1][j+1],B[i+1][j]));
+        }
+        for(int i=0;i<na;i++){
+            mesh.add(new Quad(side,T[i][nr],T[i+1][nr],B[i+1][nr],B[i][nr]));
+            mesh.add(new Quad(side,T[i+1][0],T[i][0],B[i][0],B[i+1][0]));
+        }
+        for(int j=0;j<nr;j++){
+            mesh.add(new Quad(side,T[0][j],T[0][j+1],B[0][j+1],B[0][j]));
+            mesh.add(new Quad(side,T[na][j+1],T[na][j],B[na][j],B[na][j+1]));
+        }
+    }
+    // Radial bar with few sections (cheap): ticks, crosshair arms.
+    static void bar(double a,double r0,double r1,double h,double w,int tone,double cap,int steps){
+        List<P> l=new ArrayList<>();
+        for(int i=0;i<=steps;i++)addPt(l,polar(a,r0+(r1-r0)*i/steps,h));
+        band(l,false,w,TH,tone,cap);
+    }
+    // Four-point sparkle: long radial spike crossed by a short tangential one.
+    static void sparkle(double a,double r,double h,double rad,double tan,double w,int tone){
+        needle=true;
+        bar(a,r-rad,r+rad,h,w,tone,rad,6);
+        P c=polar(a,r,h),et=new P(-sin(a),0,cos(a));
+        List<P> l=new ArrayList<>();
+        for(int i=0;i<=4;i++)addPt(l,c.add(et.times(-tan+2*tan*i/4)));
+        band(l,false,w*.8,TH,tone,tan);
+        needle=false;
+    }
+    // Outlined notched arrowhead pointing at the centre.
+    static void dart(double a,double r,double h,double length,double half,double w,int tone){
+        P er=new P(cos(a),0,sin(a)),et=new P(-sin(a),0,cos(a)),up=new P(0,h,0);
+        List<P> c=List.of(er.times(r).add(up),
+                er.times(r+length).add(et.times(half)).add(up),
+                er.times(r+length*.58).add(up),
+                er.times(r+length).sub(et.times(half)).add(up));
+        band(rounded(c,true,w*1.3,.12),true,w,TH,tone,0);
+    }
+    // Leaf with a differently coloured side each; sharp tips.
+    static void leaf2(double a,double rs,double re,double hw,double h,double w,int toneA,int toneB){
+        leaf2(a,rs,re,hw,h,w,toneA,toneB,40);
+    }
+    static void leaf2(double a,double rs,double re,double hw,double h,double w,int toneA,int toneB,int n){
+        P er=new P(cos(a),0,sin(a)),et=new P(-sin(a),0,cos(a)),up=new P(0,h,0);
+        List<P> A=new ArrayList<>(),B=new ArrayList<>();
+        for(int i=0;i<=n;i++){
+            double t=(double)i/n,v=hw*sin(PI*pow(t,.8));
+            P pos=er.times(rs+(re-rs)*t).add(up);
+            A.add(pos.add(et.times(v)));
+            B.add(pos.sub(et.times(v)));
+        }
+        needle=true;
+        band(A,false,w,TH,toneA,(re-rs)*.12);
+        band(B,false,w,TH,toneB,(re-rs)*.12);
+        needle=false;
+    }
+    // Blue block: thin outline on three sides, heavy bar on the outer arc, corner nodes and a
+    // hatched fill band that stays clear of the outline.
+    static void block(double ac,double half,double r1,double r2,double h,int line,int heavy,int fill,int dark,int hatch){
+        double a0=ac-half,a1=ac+half,lw=px(3),rc=px(4);
+        List<P> o=new ArrayList<>();
+        for(P q:arcPts(a1-rc/r2,a1,r2,h))addPt(o,q);
+        bez(o,polar(a1,r2,h),polar(a1,r2-rc,h));
+        lineTo(o,polar(a1,r1+rc,h),.25);
+        bez(o,polar(a1,r1,h),polar(a1-rc/r1,r1,h));
+        for(P q:arcPts(a1-rc/r1,a0+rc/r1,r1,h))addPt(o,q);
+        bez(o,polar(a0,r1,h),polar(a0,r1+rc,h));
+        lineTo(o,polar(a0,r2-rc,h),.25);
+        bez(o,polar(a0,r2,h),polar(a0+rc/r2,r2,h));
+        band(o,false,lw,TH,line,lw*.6);
+        arcBand(a0+px(3)/r2,a1-px(3)/r2,r2+px(1),h,px(5.5),heavy);
+        for(double a:new double[]{a0,a1}){dot(a,r1,h,px(6),line);dot(a,r2,h,px(6),line);}
+        double fa=px(6)/r2;
+        plate(px(128),px(156),a0+fa,a1-fa,h-.004,.04,fill,dark);
+        for(int i=0;i<4;i++)arcBand(a0+fa*1.4,a1-fa*1.4,px(134+i*7),h+.012,px(1.1),hatch);
+        arcBand(ac-rad(23),ac+rad(23),px(117),h,px(2.4),line);
+    }
+    // Four-arc reticle with hollow centre and crosshair arms (shared by both colours).
+    static void reticle(double h,int ring,int light,int arm){
+        ringBand(px(51),h,px(4),ring);
+        ringBand(px(45),h,px(2),light);
+        for(int i=0;i<4;i++)arcBand(rad(i*90+45-31),rad(i*90+45+31),px(33),h,px(3.6),light);
+        ringBand(px(9),h,px(2.8),light);
+        for(int i=0;i<4;i++)bar(i*PI/2,px(20),px(63),h+.09,px(3.6),arm,px(1.5),6);
+    }
+    static void hud(String id){
+        boolean solar=id.startsWith("solar");
+        String part=id.split("_")[1];
+        if(!solar){
+            switch(part){
+                case "rim" -> {
+                    double h=0;
+                    ringBand(px(249),h,px(2.6),5);
+                    ringBand(px(240.5),h,px(1.6),5);
+                    for(int c=0;c<360;c+=120){
+                        arcBand(rad(c+16),rad(c+104),px(244.5),h,px(4.6),3);
+                        dart(rad(c),px(217),h,px(20),px(14),px(2.6),5);
+                    }
+                }
+                case "wave" -> {
+                    double h=.10;
+                    for(int c=0;c<360;c+=120){
+                        arcBand(rad(c-81),rad(c-10),px(204),h,px(3.6),3);
+                        arcBand(rad(c-36),rad(c-12),px(194),h,px(2),5);
+                        for(int k=0;k<8;k++){
+                            double q=rad(c+6+k*3.8);
+                            arcBand(q-.017,q+.017,px(204),h,px(4.6),5);
+                        }
+                    }
+
+                }
+                case "dial" -> {
+                    for(int c=90;c<360;c+=120)block(rad(c),rad(31),px(79),px(169),.20,3,5,1,0,2);
+                }
+                default -> reticle(.30,3,5,3);
+            }
+            return;
+        }
+        switch(part){
+            case "rim" -> {
+                double h=0;
+                ringBand(px(252.5),h,px(2),3);
+                ringBand(px(246.5),h,px(4.2),5);
+                ringBand(px(229),h,px(1.8),1);
+                for(int i=0;i<144;i++){
+                    if(i%12==0)continue;
+                    boolean major=i%4==0;
+                    bar(rad(i*2.5),px(major?231:235),px(242),h,px(major?2.4:1.9),major?5:3,px(1.6),4);
+                }
+                for(int i=0;i<12;i++){
+                    double a=rad(i*30);
+                    sparkle(a,px(238),h,px(22),px(7),px(3),5);
+                    dart(a,px(207),h,px(21),px(11),px(2.2),4);
+                }
+            }
+            case "wave" -> {
+                double h=.10;
+                ringBand(px(214),h,px(4.8),4);
+                for(int i=0;i<5;i++)arcBand(rad(i*72+2),rad(i*72+69),px(205),h,px(3.6),3);
+                for(int i=0;i<6;i++)arcBand(rad(i*60+3),rad(i*60+55),px(221),h,px(1.8),5);
+                ringBand(px(197),h,px(2.8),1);
+                for(int i=0;i<24;i++)dot(rad(i*15+7),px(201),h,px(2.6),3);
+                for(int i=0;i<9;i++)arcBand(rad(i*40+5),rad(i*40+22),px(186),h,px(3.4),3);
+                for(int i=0;i<6;i++)arcBand(rad(i*60+12),rad(i*60+48),px(172),h,px(4),1);
+            }
+            case "dial" -> {
+                double h=.20;
+                for(int i=0;i<6;i++){
+                    double a=rad(i*60);
+                    leaf2(a,px(64),px(178),px(32),h,px(3.4),1,3);
+                    sparkle(a,px(120),h,px(12),px(4.6),px(2.2),5);
+                    polygon(a,px(188),h,px(13),5,px(3),3);
+                    sparkle(a,px(188),h,px(5),px(2.6),px(1.8),5);
+                }
+            }
+            default -> reticle(.30,3,5,3);
+        }
+    }
+
     static void shape(String id){
         switch(id){
             case "arc_stars","arc_shards","arc_sparks" -> cloud(id.endsWith("shards"),!id.endsWith("stars"));
@@ -153,56 +486,7 @@ class Relief {
                 }
                 if(!halo)ring(1.46,.11,.17,2);
             }
-            default -> {
-                boolean solar=id.startsWith("solar");
-                int n=solar?12:6;
-                switch(id.split("_")[1]){
-                    case "rim" -> {
-                        ring(7.68,0,.114,1);
-                        ring(7.48,.02,.041,2);
-                        for(int i=0;i<n;i++){
-                            double a=i*TAU/n;
-                            arc(a+.056,TAU/n-.112,7.15,.14,.079,3);
-                            star(polar(a,7.15,.14),.248,a,2,false);
-                            for(int j=-2;j<=2;j++)
-                                petal(a+PI/n+j*.032,7.29,7.4,0,.18,j==0?.076:.042,2);
-                        }
-                    }
-                    case "wave" -> {
-                        for(int i=0;i<n;i++){
-                            double a=i*TAU/n;
-                            if(solar){
-                                for(int s:new int[]{1,-1})
-                                    sweep(t->polar(a+s*.16*t,5.57+1.34*t,.1+.13*sin(t*PI)),15,.128,s==1?1:2,false);
-                                star(polar(a,6.45,.14),.318,a,2,true);
-                            } else {
-                                sweep(t->polar(a+.95*t,5.71+1.09*t,.23*sin(TAU*t)),30,.162,2,false);
-                                arc(a+.24,.49,5.71,.08,.062,1);
-                            }
-                        }
-                    }
-                    case "dial" -> {
-                        ring(5.21,-.16,.094,1);
-                        for(int i=0;i<n;i++){
-                            double a=i*TAU/n;
-                            arc(a+.043,TAU/n-.086,4.91,.1,.067,2);
-                            for(int s:new int[]{1,-1})
-                                petal(a,3.23,4.77,s*(solar?.124:.213),.21,.086,s==1?2:1);
-                            star(polar(a,4.04,.24),solar?.207:.32,a,2,false);
-                        }
-                    }
-                    case "core" -> {
-                        ring(.68,.18,.112,2);
-                        star(polar(0,0,.18),.445,0,2,true);
-                        for(int i=0;i<4;i++){
-                            double a=i*PI/2;
-                            arc(a+.086,PI/2-.172,2.55,0,.127,1);
-                            arc(a+.163,PI/2-.326,2.12,.24,.121,3);
-                            petal(a,1.03,3.06,0,.15,.197,2);
-                        }
-                    }
-                }
-            }
+            default -> hud(id);
         }
     }
     static void palette(Path root,String name,int... rgb)throws IOException{

@@ -36,7 +36,9 @@ public final class StrikeVfx {
     }
 
     static final int SEAL_DELAY = 16 + FLIGHT + 12;
-    public static final int DISSOLVE = 576;
+    public static final int MELT = 60;
+    public static final int AFTERGLOW = 140;
+    public static final int VISUAL_END = ArcaneField.DURATION + MELT + AFTERGLOW;
     static final int PREVIEW_SPREAD = 16;
     static final int COLLAPSE = 101;
     static final int CLOSE_TICKS = 13;
@@ -85,28 +87,32 @@ public final class StrikeVfx {
     }
 
     void sphere(ServerLevel world, BlockPos center) {
-        stars(world,center);
+        sphere(world,center,0);
+    }
+
+    void sphere(ServerLevel world,BlockPos center,int offset) {
+        stars(world,center,offset);
         // The client derives the 32 faces from an icosahedron. No shared polar axis.
         for (int i=0; i<35; i++) {
             String model = i<12 ? "arc_pent" : i<32 ? "arc_hex" : "arc_sphere";
-            Ring ring = layer(world,center,model,1.5,96,i+1);
-            dissolve(world,center,ring,i);
+            Ring ring = layer(world,center,model,1.5,96,i+1+offset);
+            dissolve(world,center,ring,i,offset);
         }
     }
 
-    void stars(ServerLevel world, BlockPos center) {
+    void stars(ServerLevel world, BlockPos center,int offset) {
         for (int i=0;i<12;i++) {
-            Ring cloud = layer(world,center,"arc_stars",1.5,96,36+i);
-            dissolve(world,center,cloud,35+i);
+            Ring cloud = layer(world,center,"arc_stars",1.5,96,36+i+offset);
+            dissolve(world,center,cloud,35+i,offset);
         }
     }
 
-    private void dissolve(ServerLevel world,BlockPos center,Ring source,int index) {
-        int split = DISSOLVE + index%6;
-        StrikeClock.after(world,split,() -> {
+    private void dissolve(ServerLevel world,BlockPos center,Ring source,int index,int offset) {
+        int split = FieldLayout.split(index);
+        StrikeClock.after(world,split-offset,() -> {
             if (source.isRemoved()) return; // preview stopped
             source.discard();
-            fragments(world,center,index,ArcaneField.DURATION-split);
+            fragments(world,center,index,VISUAL_END-split);
         });
     }
 

@@ -102,7 +102,7 @@ final class VfxPreview {
         });
         int burst = sky+StrikeVfx.PORTAL_CLOSE+StrikeVfx.PREVIEW_SPREAD+StrikeVfx.CLOSE_TICKS;
         if (sphere) after(burst, () -> fx.sphere(world,center));
-        return burst + (sphere ? ArcaneField.DURATION : 0);
+        return burst + (sphere ? StrikeVfx.VISUAL_END : 0);
     }
 
     private int start(String part) {
@@ -112,7 +112,7 @@ final class VfxPreview {
                 after(26, () -> fx.show(world,center,50,5));
                 after(86, () -> fx.show(world,center,96,StrikeVfx.PREVIEW_SPREAD));
                 after(156, () -> sequence(true,true,true));
-                return 156 + StrikeVfx.CHARGE + StrikeVfx.PORTAL_CLOSE+StrikeVfx.PREVIEW_SPREAD + StrikeVfx.CLOSE_TICKS + ArcaneField.DURATION;
+                return 156 + StrikeVfx.CHARGE + StrikeVfx.PORTAL_CLOSE+StrikeVfx.PREVIEW_SPREAD + StrikeVfx.CLOSE_TICKS + StrikeVfx.VISUAL_END;
             }
             case "stab_shot" -> { fx.stab(world,center,true); return 18; }
             case "nuke_shot","lawnuke_shot" -> { boolean small=part.equals("nuke_shot");
@@ -127,11 +127,11 @@ final class VfxPreview {
             case "stab_wave" -> wave();
             case "collapse" -> { return sequence(false,false,false); }
             case "shards" -> {
-                for (int i=0;i<47;i++) fx.fragments(world,center,i,24-i%6);
-                return 24;
+                fx.sphere(world,center,ArcaneField.DURATION);
+                return StrikeVfx.MELT+StrikeVfx.AFTERGLOW;
             }
-            case "stars" -> { fx.stars(world,center); return ArcaneField.DURATION; }
-            case "sphere" -> { fx.sphere(world,center); return ArcaneField.DURATION; }
+            case "stars" -> { fx.stars(world,center,0); return StrikeVfx.VISUAL_END; }
+            case "sphere" -> { fx.sphere(world,center); return StrikeVfx.VISUAL_END; }
             case "stab_mark","stab_halo" -> { fx.timed(world,center,part,1.5,5,4,10,8); return 18; }
             default -> {
                 fx.timed(world,center,part,1.5,part.startsWith("ion_") ? 50 : 96,StrikeVfx.FLIGHT,44,8);
