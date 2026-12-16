@@ -1,3 +1,5 @@
+# (Note: This is just a demo and is not yet complete!!!)
+
 # Better Orbital Strike Cannon
 
 Fabric mod by binhanngvn. Use the rod items or the `/betterorbitalstrike` command to call a strike.
