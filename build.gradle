@@ -35,6 +35,7 @@ loom {
 def platformVersion = mcVersion.startsWith('26.1.') ? '26.1' : mcVersion
 sourceSets.client.java.srcDir(legacy ? "src/legacyClient/java" : "src/modernClient/java")
 sourceSets.main.java.srcDir("src/${platformVersion}/java")
+sourceSets.client.java.srcDir(mcVersion == "26.2" ? "src/hud26/java" : "src/hudClassic/java")
 
 dependencies {
     minecraft "com.mojang:minecraft:$mcVersion"

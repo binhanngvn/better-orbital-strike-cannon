@@ -22,12 +22,16 @@ public final class Stage {
     private final int[] door=new int[32];
     private record Surface(Vector3f[] points,int tone){}
     private static final int[] palette={0xff4a1b91,0xff7a42ef,0xffb079ff,0xffe1bdff,0xff88ffff,0xfffbffff};
-    private static List<Surface> surface(String id){
+    boolean distant;
+    private static final int[] sunlight={0xffac2111,0xffef4812,0xffff8a1d,0xffffc249,0xffffeca3,0xfffffced};
+    private static final Map<String,List<Surface>> cache=new java.util.concurrent.ConcurrentHashMap<>();
+    private static List<Surface> surface(String id){return cache.computeIfAbsent(id,Stage::loadSurface);}
+    private static List<Surface> loadSurface(String id){
         List<Surface> faces=new ArrayList<>();
         CelestialMesh.read("item/"+id,(a,b,c,d,n,k)->{
             var p=new Vector3f[]{a,b,c,d};
             for(var v:p)v.set(.5f-v.x,v.y-.5f,.5f-v.z);
-            faces.add(new Surface(p,palette[k]));
+            faces.add(new Surface(p,(id.startsWith("solar_")?sunlight:palette)[k]));
         });
         return faces;
     }
@@ -83,17 +87,17 @@ public final class Stage {
     private static Vec3 spin(Vec3 d,double a){return d.yRot((float)a).xRot((float)(a*.7));}
 
     public Vec3 orb(float t){
-        double sign=s.left?-1:1;
-        double lift=ease((t-s.fracture+71)/17);
-        double toss=abs(sin((t-s.fracture+125)*PI/15))*(1-lift);
-        Vec3 f=s.facing().yRot((float)s.turn(min(t,s.launch())));
-        Vec3 side=new Vec3(-f.z,0,f.x).scale(sign);
-        Vec3 pos=s.stand.subtract(s.center).add(f.scale(.59+.16*lift)).add(side.scale(.32-.16*lift))
-                .add(0,1.24+.41*toss+.38*lift,0);
-        if(s.owner<0)pos=new Vec3(0,1+ease((t-s.fracture+120)/120)*34,0);
+        float hold=min(t,s.launch());
+        Vec3 pos=new CastPose(hold-s.fracture).palm(s,hold);
+        if(s.owner<0)pos=new Vec3(0,1+ease((hold-s.fracture+120)/120)*34,0);
         if(t<=s.launch())return pos;
         double x=clamp((t-s.launch())/(s.panic<0?65.:21.),0,1);
-        return pos.lerp(new Vec3(0,1.5,0),x*x).add(0,sin(x*PI)*6,0);
+        Vec3 f=s.facing();
+        // Leave the hand at a shallow angle before bending through the open panel.
+        Vec3 side=new Vec3(-f.z,0,f.x).scale(s.left?-1:1);
+        double progress=x*x*(1.22-.22*x);
+        return pos.lerp(new Vec3(0,1.5,0),progress)
+                .add(side.scale(2.8*sin(PI*x)*sin(PI*x))).add(0,sin(x*PI)*4,0);
     }
     public void draw(PoseStack.Pose pose,VertexConsumer out,float t){
         new Frame(pose,out,t).draw();
@@ -147,6 +151,7 @@ public final class Stage {
             if(t<s.fracture+THROW+30)domain();
             if(s.clockFace())return;
             if(s.platformRadius()>0)platform();
+            if(distant&&s.kind==CLEAR)remote();
             if(t>=s.portal&&t<s.portal+s.impact)rain();
             if(t>=s.fracture-125&&t<s.field()){
                 Vec3 pos=orb(t);
@@ -156,7 +161,77 @@ public final class Stage {
             }
             if(t>=s.field()&&t<s.field()+21&&s.panic<0){
                 double k=(t-s.field())/21;
-                for(int i=0;i<110;i++)star(sparks[i].scale(74*sqrt(k)),.8*(1-k),i+t*.08,VIOLET,i);
+                for(int i=0;i<110;i++)star(sparks[i].scale(74*sqrt(k)),.53*(1-k),i+t*.08,VIOLET,i);
+            }
+        }
+        void mesh(List<Surface> faces,org.joml.Matrix4f matrix,float open,float fade){
+            Vector3f v=new Vector3f();
+            int count=0;
+            for(Surface face:faces){
+                if(++count>open*faces.size())break;
+                if(fade>0 && (count/16*137)%997<fade*997)continue;
+                for(Vector3f vertex:face.points){
+                    v.set(vertex).mulPosition(matrix);
+                    out.addVertex(pose,v.x,v.y,v.z).setColor(face.tone);
+                }
+            }
+        }
+        void ring(String id,float y,float angle,float age,float open,float width){
+            if(age<0)return;
+            float fade=clamp((t-s.fracture)/13,0,1);
+            var matrix=new org.joml.Matrix4f().translation(0,y,0).rotateY(angle).scale(width,min(width,120),width);
+            mesh(surface(id),matrix,min(1,age/open),fade);
+        }
+        void fragment(String model,int group,float age,boolean broken){
+            List<Surface> part=surface(model);
+            if(broken||age>=ArcaneField.DURATION){
+                part=new ArrayList<>(part);
+                StrokeFade.apply(model,group,age,part);
+            }
+            if(part.isEmpty())return;
+            var tr=broken?FieldShell.fragments(group,age):FieldShell.frame(group,age,true);
+            mesh(part,new org.joml.Matrix4f().translation(0,1.5f,0).mul(tr.getMatrix()),1,0);
+        }
+        void remote(){
+            float sky=t-s.portal,ground=t-s.seal;
+            // Short view distances also omit falling entities beyond loaded chunks.
+            // Trace only the flight there. No client-created TNT or terrain changes.
+            if(t<51){
+                double u=clamp(t/50.,0,1);
+                outline(new Vec3(0,.5+72.5*(u<.5?2*u*u:1-2*(1-u)*(1-u)),0),.61);
+                var frame=new org.joml.Matrix4f().translation(0,1.48f,0).rotateY(-t*.135f).scale(87.36f);
+                mesh(surface("solar_core"),frame,min(1,t/46),max(0,(t-46)/5));
+            }
+            if(sky>=0&&t<s.fracture+13){
+                ring("solar_rim",73.48f,sky*.052f,sky,16,199.68f);
+                ring("solar_wave",73.53f,-sky*.092f,sky,16,199.68f);
+                ring("solar_dial",73.58f,sky*.077f,sky,16,199.68f);
+                ring("solar_core",73.63f,-sky*.135f,sky,16,199.68f);
+                float spin=clamp(t-s.fracture+29,0,29);
+                ring("arc_seal",1.38f,ground*.035f+.004f*spin*spin,ground,16,199.68f);
+                ring("arc_cross",1.51f,-.004f*spin*spin,ground,16,199.68f);
+            }
+            float age=t-s.field();
+            if(age<0||age>=StrikeVfx.VISUAL_END)return;
+            for(int i=0;i<(s.panic<0?47:35);i++){
+                float since=age-FieldLayout.split(i);
+                if(since<0){
+                    fragment(i<12?"arc_pent":i<32?"arc_hex":i<35?"arc_sphere":"arc_stars",i,age,false);
+                }else if(s.panic<0){
+                    fragment(i<35?"arc_shards":"arc_sparks",i,since,true);
+                    if(i>=35)fragment("arc_sparks",i+12,since,true);
+                }
+            }
+        }
+        void outline(Vec3 center,double r){
+            for(int i=0;i<4;i++){
+                Vec3 a=polar(PI/4+i*PI/2,r*sqrt(2),-r);
+                Vec3 b=polar(PI/4+(i+1)*PI/2,r*sqrt(2),-r);
+                var low=center.add(a);var next=center.add(b);
+                Vec3 up=UP.scale(r*2);
+                line(low,next,.062,0xfff6ecff);
+                line(low,low.add(up),.062,0xfff6ecff);
+                line(low.add(up),next.add(up),.062,0xfff6ecff);
             }
         }
         void rain(){
@@ -176,9 +251,18 @@ public final class Stage {
                 }
             }
             for(var d:s.drops){
-                if(age<d.appear()||age>d.release()+14)continue;
+                if(age<d.appear())continue;
+                if(age>d.release()+14){
+                    if(distant&&age<d.release()+24){
+                        double y=30.5-3*(age-d.release()-14);
+                        Vec3 drop=new Vec3(d.x(),y,d.z());
+                        if(drop.subtract(s.stand.subtract(s.center)).horizontalDistanceSqr()>96*96)
+                            outline(drop,.47);
+                    }
+                    continue;
+                }
                 double u=clamp((age-d.release())/14,0,1);
-                double size=(d.ring()==0?5-3.6*ease(u):1.32)*ease((age-d.appear())/(d.ring()==0?10:1.5))*(1-ease((u-.76)/.24));
+                double size=(d.ring()==0?3.36-2.53*ease(u):.84)*ease((age-d.appear())/(d.ring()==0?10:1.5))*(1-ease((u-.76)/.24));
                 star(new Vec3(d.x(),70.8-u*40,d.z()),size,d.x()+age*.041+u,VIOLET,.15+u);
             }
         }
@@ -199,7 +283,7 @@ public final class Stage {
                     line(p,tip,.068,ICE);
                     line(tip,tip.add(polar(f-.48,1.25,.22)),.055,0xffdeffff);
                 }
-                if(k>0)star(p,(law?.89:.57)*(.82+.17*sin(t*.23+i))*(1-ease((a-56)/10)),f+t*.06,law?GOLD:ICE,i);
+                if(k>0)star(p,(law?.64:.42)*(.82+.17*sin(t*.23+i))*(1-ease((a-56)/10)),f+t*.06,law?GOLD:ICE,i);
             }
         }
         void platform(){
@@ -269,7 +353,8 @@ public final class Stage {
             }
         }
         void ball(Vec3 p){
-            double r=.238;
+            double r=.183;
+            star(p,.078,t*.078,0xffe5f7ff,1.05);
             for(int j=0;j<32;j++){
                 var face=FieldLayout.face(j);
                 var rot=FieldLayout.orientation(t*4);
@@ -277,19 +362,24 @@ public final class Stage {
                 var turn=rot.mul(face.basis());
                 Vec3 x=vec(turn.transform(new Vector3f(1,0,0))),y=vec(turn.transform(new Vector3f(0,0,1)));
                 loop(mid,x,y,r*face.width()*.47,.005,j<12?5:6,t>s.fracture-j?VIOLET:GOLD);
-                quad(mid.add(x.scale(.044)),mid.add(y.scale(.045)),mid.subtract(x.scale(.044)),mid.subtract(y.scale(.045)),0xa961309d);
+                // Flush diamond insets leave clear negative space between the seams.
+                quad(mid.add(x.scale(.028)),mid.add(y.scale(.032)),mid.subtract(x.scale(.028)),mid.subtract(y.scale(.032)),0xb76336bd);
             }
         }
         void stream(Vec3 p){
             for(int i=0;i<sparks.length;i++){
-                double k=(t-s.fracture+55-i%72)/37;
+                double k=(t-s.fracture+68-i%87)/36;
                 if(k>0&&k<1){
                     Vec3 start=i%3==0?sparks[i].scale(96):polar(i*2.39996,94,i%3==1?73:1);
-                    Vec3 v=start.lerp(p,ease(k)).add(0,9*sin(k*PI),0);
-                    star(v,.08+.61*(1-k),t*.13+i,i%3==2?VIOLET:GOLD,i);
+                    Vec3 v=start.lerp(p,1-pow(1-k,2)).add(0,(6+2*sparks[i].y)*sin(k*PI)*(1-k),0);
+                    star(v,.034+.35*(1-k),t*.13+i,i%3==2?VIOLET:GOLD,i);
                 }
                 double u=(t-s.launch()-i%35)/27;
-                if(u>0&&u<1)star(p.lerp(sparks[i].scale(88),ease(u)),.72,t*.15+i,VIOLET,i);
+                if(u>0&&u<1){
+                    var v=p.lerp(sparks[i].scale(88),ease(u));
+                    double span=.014+.285*ease((v.distanceTo(p)-1.9)/8);
+                    star(v,span,t*.15+i,VIOLET,i);
+                }
             }
         }
         void assemble(){
@@ -298,16 +388,7 @@ public final class Stage {
                 double f=ease((age-door[i])/14);
                 if(f<=0)continue;
                 var tr=FieldShell.frame(i,0,true).getMatrix();
-                int count=0;
-                List<Surface> faces=i<12?PENT:HEX;
-                Vector3f v=new Vector3f();
-                for(Surface face:faces){
-                    if(++count>f*faces.size())break;
-                    for(Vector3f vertex:face.points){
-                        v.set(vertex).mulPosition(tr);
-                        out.addVertex(pose,v.x,v.y+1.5f,v.z).setColor(face.tone);
-                    }
-                }
+                mesh(i<12?PENT:HEX,new org.joml.Matrix4f().translation(0,1.5f,0).mul(tr),(float)f,0);
             }
         }
     }

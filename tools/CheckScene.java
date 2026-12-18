@@ -41,6 +41,14 @@ public final class CheckScene {
                 for(int t:new int[]{2,80,94,118,242,540,590,619,645,675,704,712,715})
                     check(sample(stage,s,t)>0);
                 check(sample(stage,s,s.field()-1)>200000);
+                // The release starts exactly where the hand stopped.
+                for(boolean left:new boolean[]{false,true}){
+                    s.left=left;
+                    check(stage.orb(s.launch()).distanceTo(stage.orb(s.launch()+.01f))<.01);
+                    check(stage.orb(s.launch()+65).distanceTo(new Vec3(0,1.5,0))<1e-4);
+                    for(float t=s.fracture-124;t<s.launch();t+=.25f)
+                        check(stage.orb(t).distanceTo(stage.orb(t+.25f))<.16);
+                }
                 s.panic=540;s.left=true;
                 check(sample(stage,s,547)>0);
                 if(kind==CLEAR){

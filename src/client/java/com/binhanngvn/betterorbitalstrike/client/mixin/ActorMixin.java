@@ -1,6 +1,8 @@
 package com.binhanngvn.betterorbitalstrike.client.mixin;
 
 import com.binhanngvn.betterorbitalstrike.client.Cinema;
+import com.binhanngvn.betterorbitalstrike.client.CastPose;
+import static com.binhanngvn.betterorbitalstrike.client.CastPose.*;
 import org.spongepowered.asm.mixin.*;
 import org.spongepowered.asm.mixin.injection.*;
 import org.spongepowered.asm.mixin.injection.callback.*;
@@ -16,18 +18,27 @@ abstract class ActorMixin {
         float t=m.age(state.ageInTicks%1);
         float age=t-m.scene.fracture;
         int sign=m.scene.left?-1:1;
-        float lift=Math.clamp((age+71)/17,0f,1f);
-        float turn=Math.clamp((age+31)/22,0f,1f);
-        float toss=(float)Math.abs(Math.sin((age+125)*Math.PI/15))*(1-lift);
-        float cast=Math.clamp((t-m.scene.launch()+9)/9,0f,1f);
+        var k=new CastPose(age);
         var arm=m.scene.left?p.leftArm:p.rightArm;
-        p.head.xRot=.44f*(1-lift)-.43f*turn*(1-cast);
-        p.head.zRot=sign*.23f*turn*(1-cast);
-        p.head.yRot=sign*(.17f-.17f*cast);
-        p.body.yRot=sign*.36f*turn*(1-cast);
-        arm.xRot=-1.06f-.28f*toss-.72f*lift+.23f*cast;
-        arm.yRot=sign*.19f*(1-cast);
-        arm.zRot=sign*.14f*(1-cast);
+        var free=m.scene.left?p.rightArm:p.leftArm;
+        var lead=m.scene.left?p.leftLeg:p.rightLeg;
+        var support=m.scene.left?p.rightLeg:p.leftLeg;
+        // The gaze finds the fracture before the chest and the planted foot pivot.
+        p.head.xRot=.43f*(1-k.lift)-.38f*k.toss+.085f*k.catching-.48f*k.look+.19f*k.release+k.breath;
+        p.head.zRot=sign*(.055f+.27f*k.look-.13f*k.release)*(1-k.rest);
+        p.head.yRot=sign*(.34f-.13f*k.lift-1.32f*k.glance-.21f*k.reach);
+        p.body.yRot=sign*(-.34f*k.glance-.12f*k.draw+.18f*k.release);
+        p.body.xRot=k.lean;
+        p.body.zRot=-sign*k.bank*.5f;
+        arm.xRot=-k.shoulder;
+        arm.yRot=sign*(-.205f*k.lift+.27f*k.draw+.16f*k.reach);
+        arm.zRot=sign*(.045f+.18f*k.draw+.055f*k.toss-.045f*k.release);
+        free.xRot=.12f+.16f*k.toss-.41f*k.draw+.52f*k.release;
+        free.zRot=-sign*(.13f+.14f*k.lift+.23f*k.glance+.31f*k.release)*(1-k.rest);
+        lead.xRot=-.28f*pulse(age,-8,2,13)+.11f*k.release;
+        support.xRot=.17f*pulse(age,-12,1,14)-.19f*k.release;
+        lead.yRot=sign*.28f*pulse(age,-13,-3,11);
+        support.zRot=-sign*.06f*k.draw;
         if(m.scene.panic>=0){
             float run=(float)Math.sin((t-m.scene.panic)*.68);
             p.rightLeg.xRot=run;p.leftLeg.xRot=-run;

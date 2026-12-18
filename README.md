@@ -37,7 +37,7 @@ Ignite the block with flint and steel or a fire charge. The caster moves to a sm
 4. The 96-block magic field lasts 15 seconds. Players inside receive the ?????? effect and 10% of normal healing. Magic damage is one heart per second, or half a heart after an early throw. An early throw also suppresses the final stars. The caster is exempt.
 5. After the visual sequence, the platform shrinks for 30 more seconds. Descending within 10 blocks of terrain grants 10 seconds of Slow Falling once. Flying upward cancels the platform and the landing aid.
 
-The caster's camera starts automatically. Nearby players inside the sphere can click the chat invitation or run `/betterorbitalstrike watch`. Press Shift to leave the camera. The strike continues. Use the same mod on both sides.
+The caster's camera starts automatically. Nearby players inside the sphere can click the chat invitation or run `/betterorbitalstrike watch`. The camera follows the first falling star, then picks up the orb in the caster’s hand and follows it through the last opening in the shell. The casting animation mirrors the main arm. Press Shift to leave the camera. The strike continues and the HUD returns to its previous visibility. Use the same mod on both sides.
 
 ## Time items
 
