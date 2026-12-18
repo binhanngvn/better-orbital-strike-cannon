@@ -1,4 +1,7 @@
 import java.io.*;
+import java.awt.*;
+import java.util.List;
+import java.awt.geom.*;
 import java.nio.file.*;
 import java.util.*;
 import java.awt.image.BufferedImage;
@@ -572,12 +575,7 @@ class Relief {
         Files.writeString(root.resolve("textures/item/time_clock_slow.png.mcmeta"),"{\"animation\":{\"frametime\":16}}");
         Path back=root.resolve("textures/gui/advancements/backgrounds/eclipse.png");
         Files.createDirectories(back.getParent());
-        BufferedImage bg=new BufferedImage(64,64,BufferedImage.TYPE_INT_RGB);
-        for(int y=0;y<64;y++)for(int x=0;x<64;x++){
-            int d=abs(32-x)+abs(32-y);
-            bg.setRGB(x,y,d==29||d==32?0x30264b:d<3?0xc29249:(x*17+y*27)%193==0?0x665b9e:0x15142a);
-        }
-        ImageIO.write(bg,"png",back.toFile());
+        new Atlas().build(back,root.resolve("textures/gui/sprites/atlas"));
     }
     static void palette(Path root,String name,int... rgb)throws IOException{
         for(int i=0;i<6;i++){
@@ -590,6 +588,7 @@ class Relief {
         Path root=Path.of(args[0],"assets/betterorbitalstrike");
         Files.createDirectories(root.resolve("mesh/item"));
         temporalItems(root);
+        new Atlas().symbols(root);
         palette(root,"sun",0xac2111,0xef4812,0xff8a1d,0xffc249,0xffeca3,0xfffced);
         palette(root,"ice",0x173bb7,0x2269ed,0x229dff,0x50ddff,0xb2f9ff,0xf7ffff);
         palette(root,"astral",0x4a1b91,0x7a42ef,0xb079ff,0xe1bdff,0x88ffff,0xfbffff);
@@ -620,6 +619,205 @@ class Relief {
             }
             Files.writeString(root.resolve("models/item/"+id+".json"),
                     "{\"ambientocclusion\":false,\"gui_light\":\"front\",\"textures\":{\"particle\":\"#c3\","+textures+"},\"elements\":[{\"from\":[7,7,7],\"to\":[9,9,9],\"shade\":false,\"faces\":{"+faces+"}}]}");
+        }
+    }
+}
+
+
+// Artwork is baked once by Gradle. Positions are GUI units at 4x resolution.
+class Atlas {
+    static final int[] accents={0x65eaff,0xffad55,0xffdf8c,0xc694ff,0xff809e};
+    BufferedImage image;
+    Graphics2D g;
+    void begin(int w,int h){
+        image=new BufferedImage(w*4,h*4,BufferedImage.TYPE_INT_ARGB);
+        g=image.createGraphics();
+        g.scale(4,4);
+        g.setRenderingHint(RenderingHints.KEY_ANTIALIASING,RenderingHints.VALUE_ANTIALIAS_ON);
+    }
+    void save(Path file)throws IOException{
+        g.dispose();
+        ImageIO.write(image,"png",file.toFile());
+    }
+    void ink(int rgb,int alpha,double width){
+        g.setColor(new Color((alpha<<24)|rgb,true));
+        g.setStroke(new BasicStroke((float)width));
+    }
+    void line(double x,double y,double a,double b){g.draw(new Line2D.Double(x,y,a,b));}
+    void ring(double x,double y,double r){g.draw(new Ellipse2D.Double(x-r,y-r,r*2,r*2));}
+    void flare(double x,double y,double r){
+        Path2D p=new Path2D.Double();
+        for(int i=0;i<8;i++){
+            double a=i*PI/4,d=r*(i%2==0?1:.23);
+            if(i==0)p.moveTo(x+d,y);else p.lineTo(x+d*cos(a),y+d*sin(a));
+        }
+        g.fill(p);
+    }
+    void sky(int w,int h,int seed){
+        var rng=new Random(seed);
+        g.setPaint(new GradientPaint(0,0,new Color(0x070e24),w,h,new Color(0x291646)));
+        g.fillRect(0,0,w,h);
+        for(int i=0;i<w*h/18;i++){
+            double x=rng.nextDouble()*w,y=rng.nextDouble()*h;
+            ink(i%3==0?0xffdfb3:0xc9edff,60+rng.nextInt(180),.25);
+            if(i%19==0)flare(x,y,1+rng.nextDouble());
+            else line(x,y,x+.18,y);
+        }
+    }
+    void symbols(Path root)throws IOException{
+        for(String id:List.of("root","first_stab_shot","first_nuke_shot","first_lawnuke_shot","time_stop",
+                "panic","fracture","constellation","tnt_x9","tnt_x18","kill_ender_dragon")){
+            begin(16,16);
+            g.translate(8,8);
+            ink(0xb9faff,255,.8);
+            switch(id){
+                case "root" -> {
+                    ink(0x9269ff,255,1);ring(0,0,5.6);
+                    g.rotate(-.46);ink(0xffd778,255,.8);
+                    g.draw(new Ellipse2D.Double(-8,-2,16,4));flare(4,-4,3);
+                }
+                case "first_stab_shot" -> {
+                    g.draw(new Ellipse2D.Double(-7,2,14,4));
+                    g.fillPolygon(new int[]{-2,0,2,0},new int[]{-5,-7,-5,5},4);
+                    ink(0x599bff,255,.8);line(-4,-4,-3,0);line(4,-4,3,0);
+                }
+                case "first_nuke_shot" -> {
+                    ring(0,0,5);ring(0,0,2.1);
+                    for(int i=0;i<4;i++){line(0,-7,0,-4);g.rotate(PI/2);}
+                }
+                case "first_lawnuke_shot" -> {
+                    ink(0xffab49,255,.8);
+                    for(int i=0;i<12;i++){line(0,-7,0,-5);g.rotate(PI/6);}
+                    ring(0,0,4);ink(0xfff5ae,255,1);flare(0,0,4);
+                }
+                case "time_stop" -> {
+                    ink(0xffcc6a,255,1);line(-5,-6,5,-6);line(-5,6,5,6);
+                    line(-4,-5,4,5);line(4,-5,-4,5);
+                    ink(0xfff5c0,255,.7);line(-2,-3,2,-3);line(-2,4,2,4);
+                    line(0,0,0,3);
+                }
+                case "panic","fracture" -> {
+                    boolean panic=id.equals("panic");
+                    ink(panic?0xff7188:0xbe8fff,255,1);
+                    if(panic){
+                        g.drawPolygon(new int[]{0,7,-7},new int[]{-7,5,5},3);
+                        line(0,-2,0,1);flare(0,3,1);
+                    }else{
+                        g.drawArc(-7,-6,12,12,105,145);g.drawArc(-5,-6,12,12,-76,140);
+                        line(2,-7,-2,0);line(-2,0,2,0);line(2,0,-2,7);
+                    }
+                }
+                case "constellation" -> {
+                    ink(0xcba0ff,255,.8);ring(0,0,6);
+                    for(int i=0;i<5;i++){line(0,-6,3.53,4.85);flare(0,-6,2);g.rotate(TAU/5);}
+                    ink(0xffffff,255,1);flare(0,0,2);
+                }
+                case "kill_ender_dragon" -> {
+                    ink(0xff739c,255,.75);
+                    for(int i=0;i<2;i++){
+                        g.fillPolygon(new int[]{0,7,6,4,2,0},new int[]{0,-6,1,0,3,5},6);
+                        g.scale(-1,1);
+                    }
+                    ink(0x301339,255,1);line(-3,0,0,2);line(3,0,0,2);
+                }
+                default -> {
+                    ink(0xff8b4e,255,.8);
+                    for(int i=0;i<(id.endsWith("9")?3:6);i++){
+                        double a=i*TAU/(id.endsWith("9")?3:6);
+                        g.fill(new Ellipse2D.Double(4*cos(a)-2,4*sin(a)-2,4,4));
+                    }
+                    ink(0xfff2ac,255,1);flare(0,0,3);
+                }
+            }
+            String name="medal_"+id;
+            save(root.resolve("textures/item/"+name+".png"));
+            String ref="betterorbitalstrike:item/"+name;
+            Files.writeString(root.resolve("models/item/"+name+".json"),
+                    "{\"parent\":\"minecraft:item/generated\",\"textures\":{\"layer0\":\""+ref+"\"}}");
+            Files.writeString(root.resolve("items/"+name+".json"),
+                    "{\"model\":{\"type\":\"minecraft:model\",\"model\":\""+ref+"\"}}");
+        }
+    }
+    void map(){
+        begin(234,113);
+        sky(234,113,18);
+        var rand=new Random(37);
+        for(int i=0;i<3600;i++){
+            double x=rand.nextDouble()*234,y=94-.38*x+8*sin(x*.066)+rand.nextGaussian()*9;
+            ink(i%2==0?0x8245ef:0x197bc9,9,.3);
+            g.fill(new Ellipse2D.Double(x,y,rand.nextDouble()*6,rand.nextDouble()*3));
+        }
+        // Asymmetric brass astrolabe around a backlit moon.
+        g.translate(196,19);
+        for(int i=0;i<3;i++){
+            ink(0xffda94,126-i*26,.45);
+            ring(0,0,26+5*i);
+        }
+        for(int i=0;i<96;i++){
+            g.rotate(PI/48);
+            ink(0xffefae,i%4==0?198:124,.42);
+            line(27,0,i%4==0?31:28,0);
+        }
+        for(int i=24;i>=14;i--){
+            ink(0xff9b53,16+(24-i)*5,1.4);
+            ring(0,0,i);
+        }
+        g.setPaint(new GradientPaint(-8,-10,new Color(0x0b0e25),9,14,new Color(0x69345d)));
+        g.fillOval(-14,-14,28,28);
+        ink(0xffefa9,255,.85);ring(0,0,14);flare(-10,10,4);
+        g.rotate(-.4);
+        ink(0xffd08b,200,.45);
+        g.draw(new Ellipse2D.Double(-44,-5,88,10));
+        g.rotate(.4);g.translate(-196,-19);
+        for(int i=0;i<3;i++){
+            ink(i==0?0x423573:i==1?0x252351:0x0b1029,255,.4);
+            for(int x=0;x<234;x++){
+                int h=(int)(4+(1+sin(x*.09+i*1.4))*3+(2-i)*3+rand.nextInt(3));
+                g.fillRect(x,113-h,1,h);
+            }
+        }
+        ink(0x99eaff,170,.35);
+        int[] x={4,11,26,30,46,61,68},y={40,18,21,11,17,6,12};
+        for(int i=0;i<x.length;i++){
+            if(i>0)line(x[i-1],y[i-1],x[i],y[i]);
+            flare(x[i],y[i],i==3?3:1.6);
+        }
+    }
+    void medal(int k,boolean done){
+        int gold=done?accents[k]:0x737b98;
+        Shape shape=switch(k){
+            case 0 -> new RoundRectangle2D.Double(1,1,24,24,9,9);
+            case 1 -> new Polygon(new int[]{5,21,25,25,21,5,1,1},new int[]{1,1,5,21,25,25,21,5},8);
+            case 2 -> new Ellipse2D.Double(1,1,24,24);
+            case 3 -> new Polygon(new int[]{13,24,24,13,2,2},new int[]{0,6,20,26,20,6},6);
+            default -> new Polygon(new int[]{1,7,13,19,25,23,13,3},new int[]{2,4,1,4,2,19,25,19},8);
+        };
+        ink(0x070b23,255,2);g.fill(shape);g.draw(shape);
+        ink(gold,255,1);g.draw(shape);
+        ink(gold,85,.48);ring(13,13,9.7);
+        if(done){
+            ink(0xfff7d3,255,.6);
+            flare(13,2,2);flare(13,24,1.6);
+        }
+    }
+    void build(Path back,Path dir)throws IOException{
+        Files.createDirectories(dir);
+        map();save(back);
+        for(int k=0;k<5;k++){
+            for(int flag=0;flag<2;flag++){
+                begin(26,26);medal(k,flag==1);
+                save(dir.resolve("badge"+k+"_"+flag+".png"));
+            }
+            begin(160,32);sky(160,32,k+17);
+            int accent=accents[k];
+            ink(0x090b24,202,1);g.fillRect(30,2,127,28);
+            ink(accent,240,.65);
+            line(1,1,54,1);line(5,31,155,31);line(146,1,159,1);
+            line(159,1,159,9);line(159,25,159,31);
+            ink(accent,110,.45);
+            for(int n=0;n<4;n++)ring(157,3,8+n*3);
+            g.translate(3,3);medal(k,true);
+            save(dir.resolve("toast"+k+".png"));
         }
     }
 }

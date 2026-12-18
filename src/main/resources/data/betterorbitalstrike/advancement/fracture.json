@@ -2,7 +2,8 @@
   "parent": "betterorbitalstrike:nuke_clear",
   "display": {
     "icon": {
-      "id": "betterorbitalstrike:time_gear"
+      "id": "betterorbitalstrike:time_gear",
+      "components": { "minecraft:item_model": "betterorbitalstrike:medal_fracture" }
     },
     "title": "Shattered Reality",
     "description": "Break the temporal shell",

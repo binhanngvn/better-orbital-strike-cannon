@@ -182,6 +182,9 @@ public final class Stage {
             var matrix=new org.joml.Matrix4f().translation(0,y,0).rotateY(angle).scale(width,min(width,120),width);
             mesh(surface(id),matrix,min(1,age/open),fade);
         }
+        List<Surface> fieldPart(int i){
+            return i<12?PENT:i<32?HEX:surface(i<35?"arc_sphere":"arc_stars");
+        }
         void fragment(String model,int group,float age,boolean broken){
             List<Surface> part=surface(model);
             if(broken||age>=ArcaneField.DURATION){
@@ -367,40 +370,14 @@ public final class Stage {
             return x.scale(cos(a)*r).add(y.scale(sin(a)*r));
         }
         void ball(Vec3 p){
-            double r=.19;
-            var rotation=FieldLayout.orientation(t*3);
-            for(int j=0;j<32;j++){
-                var face=FieldLayout.face(j);
-                Vec3 normal=vec(rotation.transform(new Vector3f(face.center())));
-                Vec3 mid=p.add(normal.scale(r));
-                var turn=new org.joml.Quaternionf(rotation).mul(face.basis());
-                Vec3 x=vec(turn.transform(new Vector3f(-1,0,0))),y=vec(turn.transform(new Vector3f(0,0,-1)));
-                int sides=j<12?5:6;
-                double span=r*face.width()*488/1024.;
-                double light=ease((t-s.fracture+148-j%7)/10.);
-                boolean arc=t>s.fracture-28+normal.y*18;
-                int rim=alpha(arc?0xffc39aff:GOLD,light),inlay=alpha(arc?ICE:0xfffff1ce,light);
-                // A recessed enamel bed and raised ribs keep the far side out of the filigree.
-                Vec3 bed=mid.subtract(normal.scale(.003)),peak=mid.add(normal.scale(.009));
-                for(int i=0;i<sides;i++){
-                    double a=TAU*i/sides,b=TAU*(i+1)/sides;
-                    Vec3 u=spoke(x,y,a,span),v=spoke(x,y,b,span);
-                    Vec3 A=mid.add(u),B=mid.add(v);
-                    int enamel=(j<12?0x211443:0x30245c)+0x04060a*((i+j)%3);
-                    quad(A,B,bed,bed,alpha(enamel,light));
-                    line(A,B,.0022,rim);
-                    line(mid.add(u.scale(.84)),mid.add(v.scale(.84)),.0011,inlay);
-                    Vec3 tip=mid.add(u.scale(.72));
-                    Vec3 left=mid.add(spoke(x,y,a-PI/sides,span*.29));
-                    Vec3 right=mid.add(spoke(x,y,a+PI/sides,span*.29));
-                    quad(left,tip,peak,peak,alpha(arc?0x794be5:0xce6d2a,light));
-                    quad(tip,right,peak,peak,alpha(arc?0x48359b:0x814354,light));
-                    line(left,tip,.0016,rim);
-                    line(tip,right,.0016,rim);
-                    line(tip,A,.001,inlay);
-                    line(peak,tip,.0011,inlay);
-                }
-                loop(mid.add(normal.scale(.006)),x,y,span*.19,.0016,20,inlay);
+            // Scale the complete field in local space, including the three inclined
+            // orbits and animated constellations. No separate miniature artwork.
+            float age=t-s.fracture+148;
+            var model=new org.joml.Matrix4f().translation((float)p.x,(float)p.y,(float)p.z).scale(.19f/96);
+            var tr=new org.joml.Matrix4f();
+            for(int i=0;i<(s.panic<0?47:35);i++){
+                tr.set(model).mul(FieldShell.frame(i,age,true).getMatrix());
+                mesh(fieldPart(i),tr,1,0);
             }
         }
         void stream(Vec3 p){
@@ -425,7 +402,7 @@ public final class Stage {
                 double f=ease((age-door[i])/14);
                 if(f<=0)continue;
                 var tr=FieldShell.frame(i,0,true).getMatrix();
-                mesh(i<12?PENT:HEX,new org.joml.Matrix4f().translation(0,1.5f,0).mul(tr),(float)f,0);
+                mesh(fieldPart(i),new org.joml.Matrix4f().translation(0,1.5f,0).mul(tr),(float)f,0);
             }
         }
     }

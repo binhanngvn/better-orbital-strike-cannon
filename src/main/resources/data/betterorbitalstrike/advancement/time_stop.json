@@ -2,7 +2,8 @@
   "parent": "betterorbitalstrike:time_clock",
   "display": {
     "icon": {
-      "id": "betterorbitalstrike:time_clock"
+      "id": "betterorbitalstrike:time_clock",
+      "components": { "minecraft:item_model": "betterorbitalstrike:medal_time_stop" }
     },
     "title": "Borrowed Minute",
     "description": "Slow time with a Time Clock",

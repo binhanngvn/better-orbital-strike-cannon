@@ -2,7 +2,8 @@
   "parent": "betterorbitalstrike:tnt_x9",
   "display": {
     "icon": {
-      "id": "betterorbitalstrike:tnt_x18"
+      "id": "betterorbitalstrike:tnt_x18",
+      "components": { "minecraft:item_model": "betterorbitalstrike:medal_tnt_x18" }
     },
     "title": {
       "translate": "advancement.betterorbitalstrike.tnt_x18.title"

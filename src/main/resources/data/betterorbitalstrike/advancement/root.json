@@ -1,7 +1,8 @@
 {
   "display": {
     "icon": {
-      "id": "betterorbitalstrike:nuke_clear"
+      "id": "betterorbitalstrike:nuke_clear",
+      "components": { "minecraft:item_model": "betterorbitalstrike:medal_root" }
     },
     "title": "Better Orbital Strike Cannon",
     "description": "Better Orbital Strike Advancements",

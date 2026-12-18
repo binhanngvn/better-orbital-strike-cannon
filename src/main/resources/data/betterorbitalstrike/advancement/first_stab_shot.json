@@ -2,7 +2,8 @@
   "parent": "betterorbitalstrike:root",
   "display": {
     "icon": {
-      "id": "betterorbitalstrike:stab_shot"
+      "id": "betterorbitalstrike:stab_shot",
+      "components": { "minecraft:item_model": "betterorbitalstrike:medal_first_stab_shot" }
     },
     "title": {
       "translate": "advancement.betterorbitalstrike.first_stab_shot.title"

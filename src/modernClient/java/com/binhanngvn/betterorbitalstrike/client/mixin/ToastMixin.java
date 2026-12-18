@@ -1,5 +1,5 @@
 package com.binhanngvn.betterorbitalstrike.client.mixin;
-import com.binhanngvn.betterorbitalstrike.client.Cinema;
+import com.binhanngvn.betterorbitalstrike.client.Insignia;
 import org.spongepowered.asm.mixin.*;
 import org.spongepowered.asm.mixin.injection.*;
 import org.spongepowered.asm.mixin.injection.callback.*;
@@ -16,15 +16,24 @@ abstract class ToastMixin {
         if(!advancement.id().getNamespace().equals("betterorbitalstrike"))return;
         var info=advancement.value().display().orElse(null);if(info==null)return;
         ci.cancel();
-        g.fill(1,2,159,30,0xf5111126);
-        g.fill(4,1,156,2,0xffffc354);g.fill(4,30,156,31,0xff865be2);
-        for(int i=0;i<16;i++){
-            int h=(int)Math.clamp((ms-i*20)/8,0,8);
-            g.fill(4+i*9,29-h/3,11+i*9,29,i%3==0?0xffa780ff:0xff584682);
-        }
-        g.fill(4,4,28,28,0xff372556);
+        String id=advancement.id().getPath();
+        var badge=Insignia.forId(id);
+        // Vanilla supplies time since the slide-in settled, independently per toast.
+        int edge=32+Math.round(128*Insignia.reveal(ms,90,520));
+        g.enableScissor(0,0,edge,32);
+        g.blitSprite(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED,badge.toast,0,0,160,32);
+        badge.animate(g::fill,ms);
+        badge.unlock(g::fill,ms,edge);
         g.item(info.getIcon().create(),8,8);
-        g.text(font,"ORBITAL",34,5,0xffffcf72);
-        g.text(font,font.plainSubstrByWidth(info.getTitle().getString(),119),34,16,0xffeeeaff);
+        g.text(font,badge.label(id),34,5,badge.color);
+        String title=info.getTitle().getString();
+        float scale=Math.min(1f,120f/Math.max(1,font.width(title)));
+        g.pose().pushMatrix();
+        float titleIn=Insignia.reveal(ms,230,350);
+        g.pose().translate(34,17+3*(1-titleIn));
+        g.pose().scale(scale,scale);
+        g.text(font,title,0,0,((int)(titleIn*255)<<24)|0xf8f6ff);
+        g.pose().popMatrix();
+        g.disableScissor();
     }
 }

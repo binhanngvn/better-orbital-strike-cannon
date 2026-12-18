@@ -2,7 +2,8 @@
   "parent": "betterorbitalstrike:fracture",
   "display": {
     "icon": {
-      "id": "betterorbitalstrike:nuke_clear"
+      "id": "betterorbitalstrike:nuke_clear",
+      "components": { "minecraft:item_model": "betterorbitalstrike:medal_panic" }
     },
     "title": "Out of Time",
     "description": "Release the core under attack",

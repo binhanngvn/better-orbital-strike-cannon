@@ -1,7 +1,8 @@
 {
   "parent": "betterorbitalstrike:nuke_clear",
   "display": {
-    "icon": { "id": "minecraft:dragon_egg" },
+    "icon": { "id": "minecraft:dragon_egg",
+      "components": { "minecraft:item_model": "betterorbitalstrike:medal_kill_ender_dragon" } },
     "title": { "translate": "advancement.betterorbitalstrike.kill_dragon.title" },
     "description": { "translate": "advancement.betterorbitalstrike.kill_dragon.desc" },
     "frame": "challenge",

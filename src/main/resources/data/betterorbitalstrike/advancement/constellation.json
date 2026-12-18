@@ -2,7 +2,8 @@
   "parent": "betterorbitalstrike:fracture",
   "display": {
     "icon": {
-      "id": "betterorbitalstrike:time_shard"
+      "id": "betterorbitalstrike:time_shard",
+      "components": { "minecraft:item_model": "betterorbitalstrike:medal_constellation" }
     },
     "title": "The Last Constellation",
     "description": "Complete the final shell",
