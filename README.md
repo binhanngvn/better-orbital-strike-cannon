@@ -5,9 +5,9 @@
 
 Fabric mod by binhanngvn. Use the rod items or the `/betterorbitalstrike` command to call a strike.
 
-## Installing 1.3.0
+## Installing 1.3.0 DEMO
 
-Download [better-orbital-strike-cannon-1.3.0-1.21.11-26.x.jar](https://github.com/binhanngvn/better-orbital-strike-cannon/releases/download/v1.3.0/better-orbital-strike-cannon-1.3.0-1.21.11-26.x.jar). Fabric Loader selects the matching nested mod automatically. The five versions below are supported. Future 26.x versions require explicit support. Install it with Fabric Loader 0.19.5 or later and the matching Fabric API on the client and server. Remove older copies of the mod first.
+Download [better-orbital-strike-cannon-1.3.0-DEMO-1.21.11-26.x.jar](https://github.com/binhanngvn/better-orbital-strike-cannon/releases/download/v1.3.0-demo/better-orbital-strike-cannon-1.3.0-DEMO-1.21.11-26.x.jar). Fabric Loader selects the matching nested mod automatically. The five versions below are supported. Future 26.x versions require explicit support. Install it with Fabric Loader 0.19.5 or later and the matching Fabric API on the client and server. Remove older copies of the mod first.
 
 | Minecraft | Java runtime | Fabric API used to build |
 | --- | --- | --- |
@@ -21,15 +21,40 @@ Download [better-orbital-strike-cannon-1.3.0-1.21.11-26.x.jar](https://github.co
 
 | Shot | Effect |
 | --- | --- |
-| Stab | Charges for 10 ticks (0.5 seconds at 20 TPS). The shaft opens in up to 24 successive bands. The central shaft has four alternating side drops every two blocks. |
-| Nuke | 661 TNT across a disk with a 50-block radius. |
-| LawNuke | 1,887 TNT across a disk with a 96-block radius. |
+| Stab | After a 10-tick charge, the rod and command open the whole shaft in one tick. Only Nuke Clear staggers the depths. |
+| Nuke | 661 TNT across a disk with a 50-block radius. The blue ring fractures into drifting stars. |
+| LawNuke | 1,887 TNT across a disk with a 96-block radius. The gold ring bursts outward. |
 
-Both patterns use a single release height based on the selected block. On flat ground, impact occurs on tick 24. Detonation starts 20 ticks later and moves outward. Before release, average server tick time determines the batch size. Nuke uses 21, 26 or 34 ticks and LawNuke uses 59, 73 or 95 ticks. Each TNT retains its original power. The timing can affect terrain and entity interactions. On slopes, some drops can detonate above the ground. The four animated layers contract on detonation. Temporary chunk tickets keep the strike area active during the drop. Terrain loading times out after 400 ticks.
+Nuke and LawNuke use one release height based on the selected block. On flat ground, impact occurs on tick 24 and detonation starts 20 ticks later. Server tick time sets the number of blasts per tick. Nuke uses 21, 26 or 34 ticks and LawNuke uses 59, 73 or 95 ticks. TNT power stays the same. Slopes can leave some drops airborne at detonation. Terrain loading times out after 400 ticks.
 
-Nuke Clear raises a spinning core, plays a harmless burst and opens an overhead portal. The portal releases LawNuke, followed by four inward-moving lines of Stab strikes. Deeper shafts get longer intervals between waves. The rotating shell and its stroke fade share a server clock. A rotating ground seal collapses into a 96-block-radius magic field lasting 300 ticks, including 40 ticks of expansion. While inside, players receive the ?????? effect, take 2 points of magic damage every 20 ticks and receive only 10% of normal healing. Leaving restores normal healing immediately.
+## Nuke Clear
 
-Large strikes can still slow a server. Try them in a disposable world first.
+Ignite the block with flint and steel or a fire charge. The caster moves to a small platform 112 blocks from the target and 84 blocks above it, with a random direction and a 10-minute cooldown. Redstone and dispenser activations run without a caster.
+
+1. The core rises as a golden sphere expands to a radius of 96 blocks. Slowing spreads inward. Near the middle, movement can fall to 2% of normal. The caster is exempt from this strike. Inside the sphere, healing is blocked and each 30 seconds of continuous exposure costs half a heart, even in Creative. As cracks spread, speed and healing return.
+2. An overhead gate releases 1,887 stars from the outside in. They turn into TNT. The center detonates first and the blasts spread outward. Stab strikes advance along four diagonals, pacing the depth of each shaft.
+3. A miniature orb collects the stars. A hit from inside the sphere during the casting animation can force an early throw and cost the caster four extra hearts. Otherwise the orb passes through the last opening in the new shell before it closes.
+4. The 96-block magic field lasts 15 seconds. Players inside receive the ?????? effect and 10% of normal healing. Magic damage is one heart per second, or half a heart after an early throw. An early throw also suppresses the final stars. The caster is exempt.
+5. After the visual sequence, the platform shrinks for 30 more seconds. Descending within 10 blocks of terrain grants 10 seconds of Slow Falling once. Flying upward cancels the platform and the landing aid.
+
+The caster's camera starts automatically. Nearby players inside the sphere can click the chat invitation or run `/betterorbitalstrike watch`. Press Shift to leave the camera. The strike continues. Use the same mod on both sides.
+
+## Time items
+
+| Item | How to get it |
+| --- | --- |
+| Time Shard | 4% per eligible chest. Mining a block whose ID ends in `_ore` with a suitable tool and no Silk Touch also has a 2% chance outside Creative. |
+| Time Gear | 2% per eligible chest, or surround one diamond with eight Time Shards. |
+| Time Clock | Put a clock in the center, four gears on the sides and redstone blocks in the corners. |
+| Nuke Clear | Place LawNuke Shot in the center, Stab Shots left and right, Time Clocks above and below and TNT x18 in all four corners. |
+
+Buried Treasure, Ancient City and End City treasure chests roll independently for one gear and one shard. There is no guaranteed drop after a set number of chests.
+
+Use a Time Clock for a 24-block sphere that slows movement to 32% for up to a minute, with a five-minute cooldown from activation. It spares its user, allows healing and fades without dealing damage. These durations assume 20 TPS.
+
+## Demo limits
+
+Try live strikes in a disposable world. Thousands of real explosions can cause stalls and destroy terrain. Time effects change player movement and the server tick rate of many entities. Block ticks, item use and other mods may follow their own timing. The camera can vary with terrain, render distance and client mods.
 
 ## Building
 
@@ -47,6 +72,6 @@ Gradle runs `tools/Relief.java` to generate the meshes and atlas palettes. After
 
 ## Visual previews
 
-Rings use continuous rounded profiles and tapered tips. Stars have long and short rays with raised poles so they keep their silhouette from the side. All layers use solid meshes. After 15 seconds the magic ends. For 3 seconds the shell continues rotating at its full radius while the linework disappears stroke by stroke from top to bottom. The three orbit rings unwind along their circumferences. The small stars hover for 7 more seconds. These times assume 20 TPS. Use `/betterorbitalstrike vfx shards` for the breakup alone.
+Rings use continuous rounded profiles and tapered tips. Stars have long and short rays with raised poles so they keep their silhouette from the side. The full magic field lasts 15 seconds. For 3 seconds the shell continues rotating at its full radius while the linework disappears stroke by stroke from top to bottom. The three orbit rings unwind along their circumferences. The small stars hover for 7 more seconds. These times assume 20 TPS. Use `/betterorbitalstrike vfx shards` for the breakup alone.
 
-Use `/betterorbitalstrike vfx all` for the full sequence, `/betterorbitalstrike vfx list` for the available parts or `/betterorbitalstrike vfx stop` to cancel your current preview. Use Tab to select a part. An optional block position follows the part name. Previews are visible to nearby players and spawn displays only. See the [VFX command guide](VFX.md).
+Use `/betterorbitalstrike vfx all` for the full sequence, `/betterorbitalstrike vfx list` for the available parts or `/betterorbitalstrike vfx stop` to cancel your current preview. Use Tab to select a part. An optional block position follows the part name. Previews are visible to nearby players and do not damage the world. See the [VFX command guide](VFX.md).
