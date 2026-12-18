@@ -1,0 +1,314 @@
+package com.binhanngvn.betterorbitalstrike.client;
+
+import com.binhanngvn.betterorbitalstrike.*;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
+import net.minecraft.world.phys.Vec3;
+import org.joml.Vector3f;
+import java.util.*;
+import static java.lang.Math.*;
+import static com.binhanngvn.betterorbitalstrike.Sequence.*;
+
+/** All coordinates are local to the trigger. One geometry batch per running scene. */
+public final class Stage {
+    private static final int GOLD=0xffffca61, VIOLET=0xffb487ff, ICE=0xff9ceaff;
+    private static final Vec3 UP=new Vec3(0,1,0);
+    private record Dial(Vec3 n,Vec3 u,Vec3 v,double r,double rate){}
+    private record Chip(Vec3 a,Vec3 b,Vec3 c,Vec3 middle,double delay,double spin){}
+    private final List<Dial> dials=new ArrayList<>();
+    private final List<Chip> chips=new ArrayList<>();
+    private final Sequence s;
+    private final Vec3[] sparks=new Vec3[190];
+    private final int[] door=new int[32];
+    private record Surface(Vector3f[] points,int tone){}
+    private static final int[] palette={0xff4a1b91,0xff7a42ef,0xffb079ff,0xffe1bdff,0xff88ffff,0xfffbffff};
+    private static List<Surface> surface(String id){
+        List<Surface> faces=new ArrayList<>();
+        CelestialMesh.read("item/"+id,(a,b,c,d,n,k)->{
+            var p=new Vector3f[]{a,b,c,d};
+            for(var v:p)v.set(.5f-v.x,v.y-.5f,.5f-v.z);
+            faces.add(new Surface(p,palette[k]));
+        });
+        return faces;
+    }
+    private static final List<Surface> PENT=surface("arc_pent"), HEX=surface("arc_hex");
+    public Stage(Sequence s){
+        this.s=s;
+        Random random=new Random(s.key);
+        for(int i=0;i<sparks.length;i++)sparks[i]=unit(random);
+        if(s.kind==NUKE||s.kind==LAW)return;
+        for(int i=0;i<(s.clockFace()?10:28);i++){
+            Vec3 n=unit(random);
+            Vec3 u=n.cross(unit(random)).normalize();
+            dials.add(new Dial(n,u,n.cross(u),.046+.059*random.nextDouble(),.52+random.nextDouble()));
+        }
+        // Deform a sphere before splitting the surface, sharing each torn edge.
+        int N=23;
+        Vec3[] last=null;
+        for(int i=0;i<=12;i++){
+            Vec3[] row=new Vec3[N];
+            for(int j=0;j<N;j++){
+                double y=cos(PI*(i+(i==0||i==12?0:random.nextDouble()*.86-.43))/12);
+                double phi=TAU*(j+random.nextDouble()*.88)/N;
+                row[j]=polar(phi,sqrt(1-y*y),y);
+            }
+            if(last!=null)for(int j=0;j<N;j++){
+                int k=(j+1)%N;
+                if(random.nextBoolean()){
+                    chip(last[j],row[j],row[k],random);chip(last[j],row[k],last[k],random);
+                }else{
+                    chip(last[j],row[j],last[k],random);chip(last[k],row[j],row[k],random);
+                }
+            }
+            last=row;
+        }
+        Vec3 toward=s.stand.subtract(s.center).normalize();
+        double best=-2;int hole=0;
+        for(int i=0;i<32;i++){
+            Vector3f n=FieldLayout.orientation(0).transform(new Vector3f(FieldLayout.face(i).center()));
+            double score=toward.dot(vec(n));door[i]=random.nextInt(43);
+            if(score>best){best=score;hole=i;}
+        }
+        door[hole]=61;
+    }
+    private void chip(Vec3 a,Vec3 b,Vec3 c,Random r){
+        Vec3 mid=a.add(b).add(c).scale(1./3);
+        chips.add(new Chip(a,b,c,mid,r.nextDouble()*.65+(1-mid.y)*.16,r.nextDouble()*5-2.5));
+    }
+    private static Vec3 unit(Random r){return new Vec3(r.nextGaussian(),r.nextGaussian(),r.nextGaussian()).normalize();}
+    private static Vec3 polar(double a,double r,double y){return new Vec3(cos(a)*r,y,sin(a)*r);}
+    private static Vec3 vec(Vector3f p){return new Vec3(p.x,p.y,p.z);}
+    private static double ease(double v){v=clamp(v,0,1);return v*v*(3-2*v);}
+    private static int alpha(int color,double a){return (color&0xffffff)|((int)(255*clamp(a,0,1))<<24);}
+    private static Vec3 spin(Vec3 d,double a){return d.yRot((float)a).xRot((float)(a*.7));}
+
+    public Vec3 orb(float t){
+        double sign=s.left?-1:1;
+        double lift=ease((t-s.fracture+71)/17);
+        double toss=abs(sin((t-s.fracture+125)*PI/15))*(1-lift);
+        Vec3 f=s.facing().yRot((float)s.turn(min(t,s.launch())));
+        Vec3 side=new Vec3(-f.z,0,f.x).scale(sign);
+        Vec3 pos=s.stand.subtract(s.center).add(f.scale(.59+.16*lift)).add(side.scale(.32-.16*lift))
+                .add(0,1.24+.41*toss+.38*lift,0);
+        if(s.owner<0)pos=new Vec3(0,1+ease((t-s.fracture+120)/120)*34,0);
+        if(t<=s.launch())return pos;
+        double x=clamp((t-s.launch())/(s.panic<0?65.:21.),0,1);
+        return pos.lerp(new Vec3(0,1.5,0),x*x).add(0,sin(x*PI)*6,0);
+    }
+    public void draw(PoseStack.Pose pose,VertexConsumer out,float t){
+        new Frame(pose,out,t).draw();
+    }
+
+    private final class Frame {
+        final PoseStack.Pose pose;
+        final VertexConsumer out;
+        final float t;
+        Frame(PoseStack.Pose pose,VertexConsumer out,float t){this.pose=pose;this.out=out;this.t=t;}
+        void point(Vec3 p,int color){out.addVertex(pose,(float)p.x,(float)p.y,(float)p.z).setColor(color);}
+        void quad(Vec3 a,Vec3 b,Vec3 c,Vec3 d,int color){
+            point(a,color);point(b,color);point(c,color);point(d,color);
+        }
+        void line(Vec3 a,Vec3 b,double w,int col){
+            Vec3 d=b.subtract(a).normalize();
+            Vec3 n=d.cross(abs(d.y)>.93?new Vec3(1,0,0):UP).normalize().scale(w);
+            Vec3 v=d.cross(n);
+            Vec3 p=a.add(n),q=b.add(n);
+            for(int i=0;i<4;i++){
+                Vec3 delta=switch(i){case 0->v;case 1->n.scale(-1);case 2->v.scale(-1);default->n;};
+                Vec3 u=a.add(delta),r=b.add(delta);quad(p,q,r,u,col);p=u;q=r;
+            }
+        }
+        void loop(Vec3 p,Vec3 x,Vec3 y,double r,double width,int n,int c){
+            Vec3 a=p.add(x.scale(r));
+            for(int i=1;i<=n;i++){
+                double f=i*TAU/n;
+                Vec3 b=p.add(x.scale(cos(f)*r)).add(y.scale(sin(f)*r));
+                line(a,b,width,c);a=b;
+            }
+        }
+        void circle(Vec3 p,double r,double width,int c){loop(p,new Vec3(1,0,0),new Vec3(0,0,1),r,width,96,c);}
+        void star(Vec3 pos,double size,double theta,int col,double tilt){
+            if(size<.012)return;
+            Vec3 u=new Vec3(1,0,0),v=new Vec3(0,sin(tilt),cos(tilt));
+            Vec3 h=u.cross(v).scale(.36*size),a=pos.add(h),b=pos.subtract(h);
+            Vec3 prev=null;
+            for(int k=0;k<=10;k++){
+                double angle=theta+k*PI/5,r=(k%2==0?1:.43)*size;
+                Vec3 p=pos.add(u.scale(r*cos(angle))).add(v.scale(r*sin(angle)));
+                if(prev!=null){
+                    int tone=k%2==0?col:0xfff9f4ff;
+                    quad(prev,p,a,a,tone);quad(p,prev,b,b,tone);
+                }
+                prev=p;
+            }
+        }
+        void draw(){
+            if(s.kind==NUKE||s.kind==LAW){after();return;}
+            if(t<s.fracture+THROW+30)domain();
+            if(s.clockFace())return;
+            if(s.platformRadius()>0)platform();
+            if(t>=s.portal&&t<s.portal+s.impact)rain();
+            if(t>=s.fracture-125&&t<s.field()){
+                Vec3 pos=orb(t);
+                if(s.panic<0||t<s.launch()+22)ball(pos);
+                if(s.panic<0)stream(pos);
+                if(t>=s.fracture+THROW)assemble();
+            }
+            if(t>=s.field()&&t<s.field()+21&&s.panic<0){
+                double k=(t-s.field())/21;
+                for(int i=0;i<110;i++)star(sparks[i].scale(74*sqrt(k)),.8*(1-k),i+t*.08,VIOLET,i);
+            }
+        }
+        void rain(){
+            double age=t-s.portal;
+            if(age<FIRST-14)return;
+            double radius=96*ease((age-FIRST+14)/14);
+            for(int i=24;i>=1;i--)if(age>=s.part(i))radius=4*(i-ease((age-s.part(i))/3));
+            radius*=1-ease((age-s.core+15)/13);
+            if(radius>.05){
+                Vec3 center=new Vec3(0,71.98,0);
+                circle(center,radius,.17,VIOLET);
+                if(radius>6)for(int i=0;i<12;i++){
+                    double a=i*TAU/12+age*.021;
+                    Vec3 point=polar(a,radius-1.4,71.9);
+                    line(point,polar(a+.038,radius-.2,71.98),.073,VIOLET);
+                    line(point,polar(a-.038,radius-.2,71.98),.073,0xffe1bdff);
+                }
+            }
+            for(var d:s.drops){
+                if(age<d.appear()||age>d.release()+14)continue;
+                double u=clamp((age-d.release())/14,0,1);
+                double size=(d.ring()==0?5-3.6*ease(u):1.32)*ease((age-d.appear())/(d.ring()==0?10:1.5))*(1-ease((u-.76)/.24));
+                star(new Vec3(d.x(),70.8-u*40,d.z()),size,d.x()+age*.041+u,VIOLET,.15+u);
+            }
+        }
+        void after(){
+            boolean law=s.kind==LAW;
+            double a=t-(s.end-66);
+            if(a< -10)return;
+            for(int i=0;i<sparks.length;i++){
+                Vec3 u=sparks[i];double f=atan2(u.z,u.x),r=(law?96:50)*(.65+.33*u.y);
+                double k=clamp((a+u.x*7)/(law?17:28),0,1);
+                double travel=1-pow(1-k,3);
+                Vec3 p=polar(f,r,1.45).add(u.scale((law?31:7)*travel)).add(0,k*(law?13:6)+sin(t*.08+i),0);
+                if(law && a>=0&&k<1){
+                    // Radial splinters travel with the shock front.
+                    line(p,p.subtract(u.scale(9*(1-k))),.12*(1-k),GOLD);
+                }else if(!law&&a<7){
+                    Vec3 tip=p.add(polar(f+.67,1.7,.05));
+                    line(p,tip,.068,ICE);
+                    line(tip,tip.add(polar(f-.48,1.25,.22)),.055,0xffdeffff);
+                }
+                if(k>0)star(p,(law?.89:.57)*(.82+.17*sin(t*.23+i))*(1-ease((a-56)/10)),f+t*.06,law?GOLD:ICE,i);
+            }
+        }
+        void platform(){
+            Vec3 pos=s.stand.subtract(s.center);double r=s.platformRadius();
+            circle(pos,r,.024,GOLD);circle(pos,r*.83,.018,VIOLET);
+            for(int j=0;j<32;j++){
+                double a=j*TAU/32+t*.013;
+                Vec3 p=pos.add(polar(a,r,0)),q=pos.add(polar(a+TAU/32,r,0));
+                quad(pos,p,q,pos,0x448583ef);
+                line(p,pos.add(polar(a+.07,r*.81,0)),.012,0xfffccd83);
+            }
+        }
+        void domain(){
+            boolean clock=s.clockFace();
+            double u=clamp(t/(clock?16:50),0,1);
+            double r=(clock?24:96)*(u<.5?2*u*u:1-2*(1-u)*(1-u));
+            if(r<.1)return;
+            double k=clamp((t-s.fracture+50)/(clock?50:67),0,1);
+            double broken=clamp((t-s.fracture-(clock?0:THROW))/20,0,1);
+            if(broken>=1)return;
+            for(Chip h:chips){
+                Vec3 mid=h.middle.scale(r);
+                double fly=clock?0:broken*(.52+abs(h.spin)*.36);
+                Vec3 c=mid.scale(1+fly*.44).add(0,-fly*fly*6,0);
+                Vec3 a=c.add(spin(h.a.scale(r).subtract(mid),h.spin*fly));
+                Vec3 b=c.add(spin(h.b.scale(r).subtract(mid),h.spin*fly));
+                Vec3 d=c.add(spin(h.c.scale(r).subtract(mid),h.spin*fly));
+                quad(a,b,d,d,alpha(GOLD,(.036+broken*.39)*(1-broken)));
+                if(k*k>h.delay){
+                    Vec3 edge=a.lerp(b,clamp((k*k-h.delay)*15,0,1));
+                    line(a,edge,r*.0014,alpha(GOLD,1-broken));
+                    line(a,d,r*.0008,alpha(0xfffff6db,1-broken));
+                }
+            }
+            if(broken>0){
+                for(Dial dial:dials){
+                    for(int i=0;i<12;i++){
+                        double f=i*TAU/12+dial.rate;
+                        Vec3 v=dial.u.scale(cos(f)).add(dial.v.scale(sin(f)));
+                        Vec3 a=dial.n.scale(r).add(v.scale(dial.r*r+broken*(s.clockFace()?1:10)*dial.rate));
+                        line(a,a.add(spin(v,f*broken).scale(dial.r*r*.32)),.105,alpha(GOLD,1-broken));
+                    }
+                }
+                return;
+            }
+            for(Dial dial:dials){
+                Vec3 p=dial.n.scale(r+.08),x=dial.u,y=dial.v;double size=dial.r*r;
+                loop(p,x,y,size,size*.018,40,GOLD);
+                loop(p,x,y,size*.85,size*.009,32,0xffe39844);
+                for(int i=0;i<12;i++){
+                    Vec3 arm=x.scale(cos(TAU*i/12)).add(y.scale(sin(TAU*i/12))).scale(size);
+                    line(p.add(arm.scale(.7)),p.add(arm.scale(.93)),size*.022,GOLD);
+                }
+                for(int i=0;i<2;i++){
+                    double a=(t*.008+14*k*k*k)*dial.rate*(i==0?1:-.27);
+                    Vec3 arm=x.scale(cos(a)).add(y.scale(sin(a))).scale(size*(i==0?.83:.54));
+                    line(p.subtract(arm.scale(.16)),p.add(arm),size*.028,0xffffefb9);
+                }
+            }
+            if(!clock&&t>=50){
+                double front=24*sqrt(max(0,1-(t-50)/96));
+                for(int i=24;i>=max(1,front);i--){
+                    // New bands glow briefly, then remain as fine boundaries until the dome breaks.
+                    double light=(.13+.30*max(0,1-(i-front)/3))*(1-k);
+                    if(light>.01)circle(new Vec3(0,.52,0),4*i,.054,alpha(GOLD,light));
+                }
+            }
+        }
+        void ball(Vec3 p){
+            double r=.238;
+            for(int j=0;j<32;j++){
+                var face=FieldLayout.face(j);
+                var rot=FieldLayout.orientation(t*4);
+                Vec3 mid=p.add(vec(rot.transform(new Vector3f(face.center()))).scale(r));
+                var turn=rot.mul(face.basis());
+                Vec3 x=vec(turn.transform(new Vector3f(1,0,0))),y=vec(turn.transform(new Vector3f(0,0,1)));
+                loop(mid,x,y,r*face.width()*.47,.005,j<12?5:6,t>s.fracture-j?VIOLET:GOLD);
+                quad(mid.add(x.scale(.044)),mid.add(y.scale(.045)),mid.subtract(x.scale(.044)),mid.subtract(y.scale(.045)),0xa961309d);
+            }
+        }
+        void stream(Vec3 p){
+            for(int i=0;i<sparks.length;i++){
+                double k=(t-s.fracture+55-i%72)/37;
+                if(k>0&&k<1){
+                    Vec3 start=i%3==0?sparks[i].scale(96):polar(i*2.39996,94,i%3==1?73:1);
+                    Vec3 v=start.lerp(p,ease(k)).add(0,9*sin(k*PI),0);
+                    star(v,.08+.61*(1-k),t*.13+i,i%3==2?VIOLET:GOLD,i);
+                }
+                double u=(t-s.launch()-i%35)/27;
+                if(u>0&&u<1)star(p.lerp(sparks[i].scale(88),ease(u)),.72,t*.15+i,VIOLET,i);
+            }
+        }
+        void assemble(){
+            double age=t-s.fracture-THROW;
+            for(int i=0;i<32;i++){
+                double f=ease((age-door[i])/14);
+                if(f<=0)continue;
+                var tr=FieldShell.frame(i,0,true).getMatrix();
+                int count=0;
+                List<Surface> faces=i<12?PENT:HEX;
+                Vector3f v=new Vector3f();
+                for(Surface face:faces){
+                    if(++count>f*faces.size())break;
+                    for(Vector3f vertex:face.points){
+                        v.set(vertex).mulPosition(tr);
+                        out.addVertex(pose,v.x,v.y+1.5f,v.z).setColor(face.tone);
+                    }
+                }
+            }
+        }
+    }
+}

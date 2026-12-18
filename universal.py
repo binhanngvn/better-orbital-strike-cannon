@@ -30,7 +30,7 @@ def package(build):
         "schemaVersion": 1,
         "id": MOD + "_bundle",
         "version": VERSION,
-        "name": "Better Orbital Strike Cannon (Universal)",
+        "name": "Better Orbital Strike Cannon (Universal, DEMO)",
         "authors": ["binhanngvn"],
         "license": "MIT",
         "custom": {"modmenu": {"badges": ["library"]}},
@@ -42,7 +42,7 @@ def package(build):
             MOD: f"={VERSION}",
         },
     }
-    output = ROOT / "build" / f"better-orbital-strike-cannon-{VERSION}-1.21.11-26.x.jar"
+    output = ROOT / "build" / f"better-orbital-strike-cannon-{VERSION}-DEMO-1.21.11-26.x.jar"
     with ZipFile(output, "w", ZIP_DEFLATED) as archive:
         archive.writestr("fabric.mod.json", json.dumps(manifest, indent=2))
         archive.write(ROOT / "LICENSE", "LICENSE")

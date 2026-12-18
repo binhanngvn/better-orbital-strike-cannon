@@ -9,7 +9,7 @@ from zipfile import ZipFile
 
 from sys import argv
 
-bundle = Path(argv[1]) if len(argv)>1 else next(Path("build").glob("*1.3.0-1.21.11-26.x.jar"))
+bundle = Path(argv[1]) if len(argv)>1 else next(Path("build").glob("*1.3.0-DEMO-1.21.11-26.x.jar"))
 root = "assets/betterorbitalstrike/"
 parts = {f"{theme}_{part}" for theme in ("ion","solar") for part in ("core","dial","rim","wave")}
 parts.update("arc_"+p for p in "stars sparks shards hex pent sphere gate seal cross".split())

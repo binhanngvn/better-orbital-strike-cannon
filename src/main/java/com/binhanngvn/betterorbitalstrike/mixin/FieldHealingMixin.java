@@ -11,7 +11,6 @@ import org.spongepowered.asm.mixin.injection.ModifyVariable;
 abstract class FieldHealingMixin {
     @ModifyVariable(method = "heal", at = @At("HEAD"), argsOnly = true)
     private float betterorbitalstrike$healing(float amount) {
-        return amount > 0 && (Object)this instanceof ServerPlayer player && ArcaneField.inside(player)
-                ? amount * .1f : amount;
+        return com.binhanngvn.betterorbitalstrike.Temporal.heal((LivingEntity)(Object)this,amount);
     }
 }

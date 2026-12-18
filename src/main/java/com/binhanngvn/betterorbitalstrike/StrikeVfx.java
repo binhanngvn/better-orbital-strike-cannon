@@ -86,7 +86,8 @@ public final class StrikeVfx {
         for (String part : new String[]{"solar_rim","solar_wave","solar_dial","solar_core"}) {
             timed(world, center, part, 1.48 + i++ * .05, 96, 16, PORTAL_CLOSE+spread, CLOSE_TICKS);
         }
-        timed(world, center, "arc_gate", 1.2, 96, 14, 18, 12);
+        if(tracked!=null&&spread<100)timed(world,center,"arc_gate",1.2,96,14,18,12);
+        else timed(world,center,"arc_gate",-.02,96,14,26,9);
     }
 
     void seal(ServerLevel world, BlockPos center) {
@@ -104,11 +105,21 @@ public final class StrikeVfx {
 
     void sphere(ServerLevel world,BlockPos center,int offset) {
         stars(world,center,offset);
+        panels(world,center,offset,false);
+    }
+    void assembled(ServerLevel w,BlockPos center,boolean weak){
+        if(!weak)stars(w,center,0);
+        panels(w,center,0,weak);
+    }
+    private void panels(ServerLevel world,BlockPos center,int offset,boolean weak) {
         // The client derives the 32 faces from an icosahedron. No shared polar axis.
         for (int i=0; i<35; i++) {
             String model = i<12 ? "arc_pent" : i<32 ? "arc_hex" : "arc_sphere";
             Ring ring = layer(world,center,model,1.5,96,i+1+offset);
-            dissolve(world,center,ring,i,offset);
+            if(weak) {
+                ring.timing=new Vector3f(96*2.08f,i+1,0);
+                StrikeClock.after(world,FieldLayout.split(i),ring::discard);
+            }else dissolve(world,center,ring,i,offset);
         }
     }
 

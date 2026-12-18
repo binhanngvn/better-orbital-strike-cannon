@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "sss",
+    "sds",
+    "sss"
+  ],
+  "key": {
+    "s": "betterorbitalstrike:time_shard",
+    "d": "minecraft:diamond"
+  },
+  "result": {
+    "id": "betterorbitalstrike:time_gear",
+    "count": 1
+  }
+}

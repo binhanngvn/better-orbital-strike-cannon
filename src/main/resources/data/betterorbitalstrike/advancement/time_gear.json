@@ -1,0 +1,26 @@
+{
+  "parent": "betterorbitalstrike:time_shard",
+  "display": {
+    "icon": {
+      "id": "betterorbitalstrike:time_gear"
+    },
+    "title": "Clockwork",
+    "description": "Craft or find a Time Gear",
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "trigger": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "betterorbitalstrike:time_gear"
+          }
+        ]
+      }
+    }
+  }
+}

@@ -18,7 +18,7 @@ import net.minecraft.world.phys.Vec3;
 
 /** Preview sessions own displays only. No calls to gameplay, TNT or field creation. */
 final class VfxPreview {
-    private static final String[] PARTS = {"all","stab_shot","nuke_shot","lawnuke_shot","nuke_clear",
+    private static final String[] PARTS = {"temporal_domain","starfall","time_clock","assembly","all","stab_shot","nuke_shot","lawnuke_shot","nuke_clear",
             "charge","portal","gate","seal","outer","arrows","stab_wave","collapse","sphere","stars","shards",
             "ion_rim","ion_wave","ion_dial","ion_core","solar_rim","solar_wave","solar_dial","solar_core",
             "stab_mark","stab_halo"};
@@ -27,6 +27,7 @@ final class VfxPreview {
     private final StrikeVfx fx = new StrikeVfx(displays);
     private final ServerLevel world;
     private final BlockPos center;
+    private final List<Sequence> scenes=new ArrayList<>();
     private boolean stopped;
 
     private VfxPreview(ServerLevel world, BlockPos center) {
@@ -73,6 +74,7 @@ final class VfxPreview {
 
     private void stop() {
         stopped = true;
+        for(var s:scenes)Temporal.stop(world,s);
         displays.forEach(Display::discard);
         displays.clear();
     }
@@ -105,20 +107,48 @@ final class VfxPreview {
         return burst + (sphere ? StrikeVfx.VISUAL_END : 0);
     }
 
+    private int demo(String part){
+        var s=Temporal.start(world,center,null,part.equals("time_clock")?Sequence.PREVIEW_CLOCK:Sequence.PREVIEW,1220);
+        scenes.add(s);
+        if(part.equals("time_clock"))return 1220;
+        if(part.equals("assembly")){
+            s.age=s.fracture-55;
+            return s.field()-s.age;
+        }
+        if(part.equals("temporal_domain"))return s.fracture+37;
+        if(part.equals("starfall"))return s.rainEnd();
+        fx.charge(world,center);
+        after(s.portal,()->fx.portal(world,center.above(72),s.fracture-s.portal-StrikeVfx.PORTAL_CLOSE));
+        after(s.seal,()->{
+            fx.seal(world,center,s.fracture-s.seal);
+            for(int i=0;i<StrikeVfx.STEPS;i++){
+                int r=StrikeVfx.stepOffset(i);
+                after(StrikeVfx.stepTime(i,Math.clamp((center.getY()-world.getMinY())/6+1,4,32)),()->{
+                    for(int x:new int[]{-r,r})for(int z:new int[]{-r,r})fx.stab(world,center.offset(x,0,z),false);
+                });
+            }
+        });
+        after(s.field(),()->fx.assembled(world,center,false));
+        return s.end;
+    }
     private int start(String part) {
         switch (part) {
             case "all" -> {
                 fx.stab(world,center,true);
-                after(26, () -> fx.show(world,center,50,5));
-                after(86, () -> fx.show(world,center,96,StrikeVfx.PREVIEW_SPREAD));
-                after(156, () -> sequence(true,true,true));
-                return 156 + StrikeVfx.CHARGE + StrikeVfx.PORTAL_CLOSE+StrikeVfx.PREVIEW_SPREAD + StrikeVfx.CLOSE_TICKS + StrikeVfx.VISUAL_END;
+                after(26, () -> start("nuke_shot"));
+                after(147, () -> start("lawnuke_shot"));
+                after(280, () -> demo("nuke_clear"));
+                Sequence plan=new Sequence(Sequence.PREVIEW,0,-1,Vec3.ZERO,Vec3.ZERO);
+                Temporal.plan(plan,51,Math.clamp((center.getY()-world.getMinY())/6+1,4,32));
+                return 280+plan.end;
             }
             case "stab_shot" -> { fx.stab(world,center,true); return 18; }
             case "nuke_shot","lawnuke_shot" -> { boolean small=part.equals("nuke_shot");
                 fx.show(world,center,small ? 50 : 96,small ? 5 : StrikeVfx.PREVIEW_SPREAD);
-                return small ? 52 : 47+StrikeVfx.PREVIEW_SPREAD; }
-            case "nuke_clear" -> { return sequence(true,true,true); }
+                var shot=Temporal.start(world,center,null,small?Sequence.NUKE:Sequence.LAW,small?115:126);
+                scenes.add(shot);
+                return shot.end; }
+            case "nuke_clear","temporal_domain","starfall","time_clock","assembly" -> { return demo(part); }
             case "charge" -> { fx.charge(world,center); return StrikeVfx.CHARGE; }
             case "portal" -> { fx.portal(world,center.above(72),StrikeVfx.PREVIEW_SPREAD); return StrikeVfx.PORTAL_CLOSE+StrikeVfx.PREVIEW_SPREAD+StrikeVfx.CLOSE_TICKS; }
             case "gate" -> { fx.timed(world,center,"arc_gate",1.2,96,14,18,12); return 30; }

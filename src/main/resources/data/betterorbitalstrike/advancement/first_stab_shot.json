@@ -2,7 +2,7 @@
   "parent": "betterorbitalstrike:root",
   "display": {
     "icon": {
-      "id": "minecraft:fishing_rod"
+      "id": "betterorbitalstrike:stab_shot"
     },
     "title": {
       "translate": "advancement.betterorbitalstrike.first_stab_shot.title"

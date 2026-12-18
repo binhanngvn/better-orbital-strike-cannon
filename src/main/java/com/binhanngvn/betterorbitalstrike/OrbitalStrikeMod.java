@@ -35,6 +35,9 @@ import com.binhanngvn.betterorbitalstrike.ModCreativeTabs;
 import com.binhanngvn.betterorbitalstrike.ModDispenserBehaviors;
 import com.binhanngvn.betterorbitalstrike.ModItems;
 import net.fabricmc.api.ModInitializer;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
+import net.minecraft.ChatFormatting;
+import net.minecraft.network.chat.Component;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Registry;
@@ -67,9 +70,12 @@ implements ModInitializer {
         StrikeClock.register();
         ModBlocks.registerModBlocks();
         ModItems.registerModItems();
+        TimeWorks.register();
         ModCreativeTabs.register();
         ModDispenserBehaviors.register();
         ModCommands.register();
+        ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> handler.getPlayer().sendSystemMessage(
+                Component.translatable("message.betterorbitalstrike.demo").withStyle(ChatFormatting.GOLD)));
         DispenserBlock.registerBehavior((ItemLike)Items.TNT, (DispenseItemBehavior)new DefaultDispenseItemBehavior(){
             protected ItemStack execute(BlockSource pointer, ItemStack stack) {
                 ServerLevel world = pointer.level();

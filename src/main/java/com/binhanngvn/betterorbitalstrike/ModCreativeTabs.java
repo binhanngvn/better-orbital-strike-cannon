@@ -19,6 +19,9 @@ public class ModCreativeTabs {
             entries.accept((ItemLike)ModItems.TNT_X9);
             entries.accept((ItemLike)ModItems.TNT_X18);
             entries.accept((ItemLike)ModItems.NUKE_CLEAR);
+            entries.accept(TimeWorks.SHARD);
+            entries.accept(TimeWorks.GEAR);
+            entries.accept(TimeWorks.CLOCK);
         }).build();
         Registry.register((Registry)BuiltInRegistries.CREATIVE_MODE_TAB, (Identifier)Identifier.fromNamespaceAndPath((String)"betterorbitalstrike", (String)"main"), (Object)group);
     }

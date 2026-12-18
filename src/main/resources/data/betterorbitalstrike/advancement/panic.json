@@ -1,0 +1,19 @@
+{
+  "parent": "betterorbitalstrike:fracture",
+  "display": {
+    "icon": {
+      "id": "betterorbitalstrike:nuke_clear"
+    },
+    "title": "Out of Time",
+    "description": "Release the core under attack",
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": true
+  },
+  "criteria": {
+    "trigger": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

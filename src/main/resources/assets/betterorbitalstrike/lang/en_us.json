@@ -1,4 +1,5 @@
 {
+  "message.betterorbitalstrike.demo": "[Better Orbital Strike Cannon] This is a DEMO. The mod is not complete yet.",
   "effect.betterorbitalstrike.unknown": "??????",
   "item.betterorbitalstrike.stab_shot": "stab shot",
   "item.betterorbitalstrike.nuke_shot": "nuke shot",
@@ -7,8 +8,7 @@
   "item.betterorbitalstrike.tnt_x9": "tnt x9",
   "item.betterorbitalstrike.tnt_x18": "tnt x18",
   "item.betterorbitalstrike.nuke_clear": "nuke clear",
-  "itemGroup.betterorbitalstrike.main": "Better Orbital Strike Cannon",
-
+  "itemGroup.betterorbitalstrike.main": "Better Orbital Strike Cannon (DEMO)",
   "advancement.betterorbitalstrike.first_stab_shot.title": "End of Line",
   "advancement.betterorbitalstrike.first_stab_shot.desc": "USE STAB SHOT",
   "advancement.betterorbitalstrike.first_nuke_shot.title": "Small-Scale Sweep",
@@ -22,5 +22,8 @@
   "advancement.betterorbitalstrike.nuke_clear.title": "The CPU Destroyer",
   "advancement.betterorbitalstrike.nuke_clear.desc": "USE NUKE CLEAR",
   "advancement.betterorbitalstrike.kill_dragon.title": "Technological Pinnacle",
-  "advancement.betterorbitalstrike.kill_dragon.desc": "Use orbital weaponry to slay the Ender Dragon"
+  "advancement.betterorbitalstrike.kill_dragon.desc": "Use orbital weaponry to slay the Ender Dragon",
+  "item.betterorbitalstrike.time_shard": "Time Shard",
+  "item.betterorbitalstrike.time_gear": "Time Gear",
+  "item.betterorbitalstrike.time_clock": "Time Clock"
 }

@@ -1,0 +1,19 @@
+{
+  "parent": "betterorbitalstrike:nuke_clear",
+  "display": {
+    "icon": {
+      "id": "betterorbitalstrike:time_gear"
+    },
+    "title": "Shattered Reality",
+    "description": "Break the temporal shell",
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "trigger": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

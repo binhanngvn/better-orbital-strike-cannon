@@ -2,20 +2,15 @@
   "type": "minecraft:crafting_shaped",
   "category": "misc",
   "pattern": [
-    "ttt",
+    "tct",
     "sls",
-    "ttt"
+    "tct"
   ],
   "key": {
-    "t": [
-      "betterorbitalstrike:tnt_x18"
-    ],
-    "l": [
-      "betterorbitalstrike:lawnuke_shot"
-    ],
-    "s": [
-      "betterorbitalstrike:stab_shot"
-    ]
+    "t": "betterorbitalstrike:tnt_x18",
+    "c": "betterorbitalstrike:time_clock",
+    "s": "betterorbitalstrike:stab_shot",
+    "l": "betterorbitalstrike:lawnuke_shot"
   },
   "result": {
     "id": "betterorbitalstrike:nuke_clear",

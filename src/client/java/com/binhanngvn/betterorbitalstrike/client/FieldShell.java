@@ -44,7 +44,10 @@ public final class FieldShell {
     }
 
     public static Transformation frame(int index,float age) {
-        float radius=96*ArcaneField.size(age);
+        return frame(index,age,false);
+    }
+    public static Transformation frame(int index,float age,boolean assembled) {
+        float radius=assembled?96:96*ArcaneField.size(age);
         var orientation=FieldLayout.orientation(age);
         if (index>=0 && index<32) {
             Face face=face(index);

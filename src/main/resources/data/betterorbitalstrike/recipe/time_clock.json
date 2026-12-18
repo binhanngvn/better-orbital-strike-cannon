@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "rgr",
+    "gcg",
+    "rgr"
+  ],
+  "key": {
+    "r": "minecraft:redstone_block",
+    "g": "betterorbitalstrike:time_gear",
+    "c": "minecraft:clock"
+  },
+  "result": {
+    "id": "betterorbitalstrike:time_clock",
+    "count": 1
+  }
+}

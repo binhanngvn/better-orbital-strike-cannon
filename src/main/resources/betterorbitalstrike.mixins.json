@@ -5,6 +5,9 @@
   "mixins": [
     "DragonDeathMixin",
     "FieldHealingMixin",
+    "TemporalLevelMixin",
+    "TemporalMoveMixin",
+    "TemporalHitMixin",
     "OrbitalTntMixin",
     "BurstMixin",
     "TntPower",

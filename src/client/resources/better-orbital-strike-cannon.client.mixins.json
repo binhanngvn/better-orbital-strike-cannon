@@ -4,6 +4,7 @@
 	"compatibilityLevel": "JAVA_21",
 	"client": [
 		"MeshBakeMixin",
+        "SceneMixin", "ActorMixin", "DirectorMixin", "ToastMixin",
 		"StrokeRendererMixin",
 		"ItemLayers",
 		"FieldCullingMixin",

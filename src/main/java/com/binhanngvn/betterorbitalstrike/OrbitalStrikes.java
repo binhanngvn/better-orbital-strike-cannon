@@ -22,7 +22,8 @@ public class OrbitalStrikes {
             world.playSound(null, pos.above(72), SoundEvents.GENERIC_EXPLODE.value(), SoundSource.BLOCKS, 8f, 1.25f);
             world.sendParticles(ParticleTypes.EXPLOSION_EMITTER, pos.getX()+.5, pos.getY()+72.5, pos.getZ()+.5, 1, 0,0,0,0);
         });
-        OrbitalstrikesLogic.rain(world, pos, player, 96, 24, true);
+        var s=Temporal.start(world,pos,player,Sequence.CLEAR,0);
+        OrbitalstrikesLogic.clear(world,pos,player,s);
     }
 
     public static void spawnStabRingWave(ServerLevel world, BlockPos center, ServerPlayer player, int slots) {
@@ -40,6 +41,6 @@ public class OrbitalStrikes {
                 }
             });
         }
-        StrikeClock.after(world, collapse + StrikeVfx.CLOSE_TICKS, () -> ArcaneField.create(world, center));
+
     }
 }

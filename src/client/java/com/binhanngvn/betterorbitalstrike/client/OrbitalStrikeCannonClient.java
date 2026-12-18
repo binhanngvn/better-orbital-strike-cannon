@@ -16,6 +16,7 @@ import net.minecraft.client.renderer.entity.TntRenderer;
 public class OrbitalStrikeCannonClient
 implements ClientModInitializer {
     public void onInitializeClient() {
+        Cinema.init();
         EntityRendererRegistry.register(OrbitalStrikeMod.ASCENDING_TNT_ENTITY_TYPE, TntRenderer::new);
     }
 }

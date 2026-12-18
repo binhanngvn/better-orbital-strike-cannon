@@ -1,11 +1,11 @@
 {
   "display": {
     "icon": {
-      "id": "minecraft:tnt"
+      "id": "betterorbitalstrike:nuke_clear"
     },
     "title": "Better Orbital Strike Cannon",
     "description": "Better Orbital Strike Advancements",
-    "background": "minecraft:gui/advancements/backgrounds/adventure",
+    "background": "betterorbitalstrike:gui/advancements/backgrounds/eclipse",
     "frame": "task",
     "show_toast": false,
     "announce_to_chat": false

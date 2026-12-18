@@ -2,8 +2,8 @@
     "schemaVersion": 1,
     "id": "betterorbitalstrike",
     "version": "${version}",
-    "name": "better orbital strike cannon",
-    "description": "Orbital strikes, custom TNT and crafting recipes for Fabric.",
+    "name": "better orbital strike cannon (DEMO)",
+    "description": "DEMO - not complete yet. Orbital strikes, custom TNT and crafting recipes for Fabric.",
     "authors": [
         "binhanngvn"
     ],

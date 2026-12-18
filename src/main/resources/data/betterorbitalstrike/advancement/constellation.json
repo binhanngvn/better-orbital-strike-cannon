@@ -1,0 +1,19 @@
+{
+  "parent": "betterorbitalstrike:fracture",
+  "display": {
+    "icon": {
+      "id": "betterorbitalstrike:time_shard"
+    },
+    "title": "The Last Constellation",
+    "description": "Complete the final shell",
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "trigger": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

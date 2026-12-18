@@ -67,7 +67,7 @@ abstract class StrikeRendererMixin {
                     duration-=ArcaneField.DURATION;
                     age+=ArcaneField.DURATION;
                 }
-                Transformation frame=split?FieldShell.fragments(duration-1,age):FieldShell.frame(duration-1,age);
+                Transformation frame=split?FieldShell.fragments(duration-1,age):FieldShell.frame(duration-1,age,com.binhanngvn.betterorbitalstrike.client.Cinema.assembled(entity.position()));
                 state.renderState=new Display.RenderState(t -> frame,base.billboardConstraints(),
                         base.brightnessOverride(),base.shadowRadius(),base.shadowStrength(),base.glowColorOverride());
                 return;
@@ -79,7 +79,9 @@ abstract class StrikeRendererMixin {
         float closing = Math.max(1, Math.round((scale.z()-closeAt)*100));
         float end = Math.clamp((age-closeAt)/closing,0f,1f);
         float collapse = end*end*(3-2*end);
-        if (closeAt>0) size *= 1-collapse;
+        if(closeAt>=40 || model.getPath().equals("arc_cross") || model.getPath().equals("arc_seal"))
+            size=diameter;
+        else if (closeAt>0) size *= 1-collapse;
         float angle = switch (model.getPath()) {
             case "arc_seal" -> renderAge*.035f + extraTurn;
             case "arc_cross" -> -extraTurn;
@@ -91,7 +93,7 @@ abstract class StrikeRendererMixin {
         var turn = new Quaternionf().rotateY(angle);
         var offset = new Vector3f();
         if (closeAt >= StrikeVfx.PORTAL_CLOSE && model.getPath().startsWith("solar_"))
-            offset.y = -72*collapse;
+            offset.y = -3*collapse;
         if (model.getPath().equals("stab_halo")) {
             float approach = Math.max(0,1-age/10);
             offset.y = 6*approach + 2*collapse;

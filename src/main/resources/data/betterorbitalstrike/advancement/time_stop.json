@@ -1,0 +1,19 @@
+{
+  "parent": "betterorbitalstrike:time_clock",
+  "display": {
+    "icon": {
+      "id": "betterorbitalstrike:time_clock"
+    },
+    "title": "Borrowed Minute",
+    "description": "Slow time with a Time Clock",
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "trigger": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

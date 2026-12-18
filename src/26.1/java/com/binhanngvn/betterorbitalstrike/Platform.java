@@ -9,7 +9,9 @@ public final class Platform {
         return transform.scale();
     }
 
-    static EntityType<Display.ItemDisplay> itemDisplay() {
+    static void network(){ net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry.clientboundPlay().register(ScenePacket.TYPE,ScenePacket.CODEC); }
+
+    public static EntityType<Display.ItemDisplay> itemDisplay() {
         return EntityType.ITEM_DISPLAY;
     }
 

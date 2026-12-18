@@ -521,6 +521,49 @@ class Relief {
             default -> hud(id);
         }
     }
+    static void temporalItems(Path root)throws IOException{
+        int[] gold={0x503059,0x904923,0xe79136,0xffda73,0xfff6c4};
+        for(String id:List.of("time_shard","time_gear","time_clock")){
+            BufferedImage art=new BufferedImage(32,32*32,BufferedImage.TYPE_INT_ARGB);
+            for(int f=0;f<32;f++)for(int y=0;y<32;y++)for(int x=0;x<32;x++){
+                double a=f*PI/16,u=x-15.5,v=y-15.5,r=hypot(u,v),th=atan2(v,u),s=cos(a);
+                int c=0;
+                if(id.endsWith("shard")){
+                    double h=.89*u+.41*v,w=.89*v-.41*u;
+                    double e=abs(h)/(5+s)+abs(w)/14;
+                    if(e<1)c=e>.82?0xc68dff:h>0?0x7640ca:w<0?0xb282ff:0x60ddf8;
+                    if(e<.83&&abs(h+w*.08)<.8)c=0xf5fbff;
+                    if(abs(u-8)+abs(v+8)<2+s)c=0xffffff;
+                }else if(id.endsWith("gear")){
+                    double q=cos(8*th-a);
+                    if((r<11.8||r<15&&q>.27)&&r>4.2&&(r>8.7||r<6||cos(4*th-a*.5)>.43))
+                        c=gold[r>14||r<5?0:q>.8||u+v<0?3:2];
+                    if(r<3.2)c=0x8c5dfe;
+                }else{
+                    if(r<=15)c=r>14?gold[0]:r>11?gold[u+v<0?4:2]:0x252145;
+                    if(r<12&&r>9&&cos(12*th)>.82)c=0xffe29a;
+                    if(r<9&&abs(sin(th-a+PI*.5))*r<.8&&cos(th-a+PI*.5)>0)c=0x98ffff;
+                    if(r<6&&abs(th+.66)*r<1)c=0xfbd56f;
+                    if(r<1.6)c=0xffffff;
+                }
+                if(c!=0)art.setRGB(x,y+32*f,0xff000000|c);
+            }
+            Path file=root.resolve("textures/item/"+id+".png");
+            ImageIO.write(art,"png",file.toFile());
+            Files.writeString(Path.of(file+".mcmeta"),"{\"animation\":{\"frametime\":3}}");
+        }
+        var clockFile=root.resolve("textures/item/time_clock.png");
+        Files.copy(clockFile,root.resolve("textures/item/time_clock_slow.png"),java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+        Files.writeString(root.resolve("textures/item/time_clock_slow.png.mcmeta"),"{\"animation\":{\"frametime\":16}}");
+        Path back=root.resolve("textures/gui/advancements/backgrounds/eclipse.png");
+        Files.createDirectories(back.getParent());
+        BufferedImage bg=new BufferedImage(64,64,BufferedImage.TYPE_INT_RGB);
+        for(int y=0;y<64;y++)for(int x=0;x<64;x++){
+            int d=abs(32-x)+abs(32-y);
+            bg.setRGB(x,y,d==29||d==32?0x30264b:d<3?0xc29249:(x*17+y*27)%193==0?0x665b9e:0x15142a);
+        }
+        ImageIO.write(bg,"png",back.toFile());
+    }
     static void palette(Path root,String name,int... rgb)throws IOException{
         for(int i=0;i<6;i++){
             var image=new BufferedImage(16,16,BufferedImage.TYPE_INT_RGB);
@@ -531,6 +574,7 @@ class Relief {
     public static void main(String[] args)throws Exception{
         Path root=Path.of(args[0],"assets/betterorbitalstrike");
         Files.createDirectories(root.resolve("mesh/item"));
+        temporalItems(root);
         palette(root,"sun",0xac2111,0xef4812,0xff8a1d,0xffc249,0xffeca3,0xfffced);
         palette(root,"ice",0x173bb7,0x2269ed,0x229dff,0x50ddff,0xb2f9ff,0xf7ffff);
         palette(root,"astral",0x4a1b91,0x7a42ef,0xb079ff,0xe1bdff,0x88ffff,0xfbffff);
