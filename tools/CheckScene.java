@@ -46,8 +46,15 @@ public final class CheckScene {
                     s.left=left;
                     check(stage.orb(s.launch()).distanceTo(stage.orb(s.launch()+.01f))<.01);
                     check(stage.orb(s.launch()+65).distanceTo(new Vec3(0,1.5,0))<1e-4);
-                    for(float t=s.fracture-124;t<s.launch();t+=.25f)
+                    if(kind==CLEAR)check(s.performing(s.fracture-145));
+                    for(float t=s.fracture-148;t<s.launch();t+=.25f){
                         check(stage.orb(t).distanceTo(stage.orb(t+.25f))<.16);
+                        if(kind==CLEAR){
+                            Vec3 f=s.facing().yRot((float)s.turn(t));
+                            double lateral=stage.orb(t).subtract(s.stand).dot(new Vec3(-f.z,0,f.x))/f.lengthSqr();
+                            check(Math.abs(lateral-(left?-.3125:.3125))<1e-5);
+                        }
+                    }
                 }
                 s.panic=540;s.left=true;
                 check(sample(stage,s,547)>0);

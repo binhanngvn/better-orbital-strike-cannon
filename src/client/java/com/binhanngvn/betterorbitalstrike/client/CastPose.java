@@ -18,7 +18,7 @@ public final class CastPose {
         // Each throw has a shorter upward flick, an airborne arc, then a catch with give.
         float air=0,dip=0,flick=0;
         for(int i=0;i<3;i++){
-            float t=a+(i==0?121:i==1?102:83);
+            float t=a+(i==0?126:i==1?102:83);
             float flight=i==1?15:13;
             float u=clamp(t/flight,0f,1f);
             air+=4*u*(1-u)*(i==1?.44f:i==0?.32f:.26f);
@@ -36,13 +36,13 @@ public final class CastPose {
         rest=ramp(a,18,29);
         lean=.105f*dip-.11f*look-.15f*draw+.22f*release;
         bank=.21f*glance+.12f*draw-.14f*release;
-        shoulder=1.00f+.17f*flick-.13f*dip+.45f*lift+.035f*look-.34f*draw+.14f*reach+.09f*release-1.34f*rest+breath;
+        shoulder=ramp(a,-155,-133)*(1.00f+.17f*flick-.13f*dip+.45f*lift+.035f*look-.34f*draw+.10f*reach+.035f*release-1.55f*rest+breath);
     }
     public Vec3 palm(Sequence s,float tick){
         Vec3 f=s.facing().yRot((float)s.turn(tick));
         Vec3 side=new Vec3(-f.z,0,f.x).scale(s.left?-1:1);
-        double forward=.61*sin(shoulder)+.055+.09*reach-.065*draw;
-        double across=.32-.068*lift+.15*draw+.071*reach+.031*sin(7*toss);
+        double forward=.615*sin(shoulder)+.024;
+        double across=.3125;
         return s.stand.subtract(s.center).add(f.scale(forward)).add(side.scale(across))
                 .add(0,1.375-.60*cos(shoulder)+.251+toss-.08*reach,0);
     }

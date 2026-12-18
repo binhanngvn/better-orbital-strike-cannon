@@ -15,7 +15,7 @@ abstract class ActorMixin {
     private void orbital$cast(AvatarRenderState state,CallbackInfo ci){
         Cinema.Marker m=Cinema.actor(state.id);if(m==null)return;
         var p=(PlayerModel)(Object)this;
-        float t=m.age(state.ageInTicks%1);
+        float t=m.age(net.minecraft.client.Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(false));
         float age=t-m.scene.fracture;
         int sign=m.scene.left?-1:1;
         var k=new CastPose(age);
@@ -31,10 +31,11 @@ abstract class ActorMixin {
         p.body.xRot=k.lean;
         p.body.zRot=-sign*k.bank*.5f;
         arm.xRot=-k.shoulder;
-        arm.yRot=sign*(-.205f*k.lift+.27f*k.draw+.16f*k.reach);
-        arm.zRot=sign*(.045f+.18f*k.draw+.055f*k.toss-.045f*k.release);
-        free.xRot=.12f+.16f*k.toss-.41f*k.draw+.52f*k.release;
-        free.zRot=-sign*(.13f+.14f*k.lift+.23f*k.glance+.31f*k.release)*(1-k.rest);
+        arm.yRot=0;
+        arm.zRot=0;
+        free.xRot=.035f+.075f*k.toss-.095f*k.draw+.12f*k.release;
+        free.yRot=0;
+        free.zRot=-sign*.025f;
         lead.xRot=-.28f*pulse(age,-8,2,13)+.11f*k.release;
         support.xRot=.17f*pulse(age,-12,1,14)-.19f*k.release;
         lead.yRot=sign*.28f*pulse(age,-13,-3,11);

@@ -524,30 +524,45 @@ class Relief {
     static void temporalItems(Path root)throws IOException{
         int[] gold={0x503059,0x904923,0xe79136,0xffda73,0xfff6c4};
         for(String id:List.of("time_shard","time_gear","time_clock")){
-            BufferedImage art=new BufferedImage(32,32*32,BufferedImage.TYPE_INT_ARGB);
-            for(int f=0;f<32;f++)for(int y=0;y<32;y++)for(int x=0;x<32;x++){
-                double a=f*PI/16,u=x-15.5,v=y-15.5,r=hypot(u,v),th=atan2(v,u),s=cos(a);
+            final int n=128,hi=n*2;
+            BufferedImage art=new BufferedImage(n,n*32,BufferedImage.TYPE_INT_ARGB);
+            BufferedImage sample=new BufferedImage(hi,hi*32,BufferedImage.TYPE_INT_ARGB);
+            for(int f=0;f<32;f++)for(int y=0;y<hi;y++)for(int x=0;x<hi;x++){
+                double a=f*PI/16,u=(x+.5)*32/hi-16,v=(y+.5)*32/hi-16,r=hypot(u,v),th=atan2(v,u),s=cos(a);
                 int c=0;
                 if(id.endsWith("shard")){
                     double h=.89*u+.41*v,w=.89*v-.41*u;
                     double e=abs(h)/(5+s)+abs(w)/14;
                     if(e<1)c=e>.82?0xc68dff:h>0?0x7640ca:w<0?0xb282ff:0x60ddf8;
                     if(e<.83&&abs(h+w*.08)<.8)c=0xf5fbff;
-                    if(abs(u-8)+abs(v+8)<2+s)c=0xffffff;
+                    if(e<1&&e>.94)c=0xffd382;
+                    if(e<.86&&abs(h-.18*w-1.4)<.16)c=0xafffff;
+                    if(pow(abs(u-8),.55)+pow(abs(v+8),.55)<1.4+.25*s)c=0xfff8d9;
                 }else if(id.endsWith("gear")){
                     double q=cos(8*th-a);
                     if((r<11.8||r<15&&q>.27)&&r>4.2&&(r>8.7||r<6||cos(4*th-a*.5)>.43))
                         c=gold[r>14||r<5?0:q>.8||u+v<0?3:2];
-                    if(r<3.2)c=0x8c5dfe;
+                    if(c!=0&&(abs(r-10.7)<.24||abs(r-5.6)<.23))c=0xfff6c4;
+                    if(abs(r-9.75)<.54&&q>.97)c=0x533469;
+                    if(r<3.8)c=r>3.25?0xffde85:r<1.4?0xe5ffff:cos(6*th-a)>.1?0xb298ff:0x664ac4;
                 }else{
                     if(r<=15)c=r>14?gold[0]:r>11?gold[u+v<0?4:2]:0x252145;
-                    if(r<12&&r>9&&cos(12*th)>.82)c=0xffe29a;
+                    if(abs(r-14.2)<.28||abs(r-11.45)<.22)c=0xfff8d6;
+                    if(abs(r-12.25)<.3||abs(r-8.5)<.14)c=0x935434;
+                    if(r<11&&r>9.8&&cos(60*th)>.73)c=0xd8a571;
+                    if(r<11&&r>8.9&&cos(12*th)>.92)c=0xffe29a;
+                    if(abs(r-6.8)<.12)c=0x8d76c7;
+                    if(r>12.5&&r<13.85&&cos(12*th)>.97)c=0x75429e;
                     if(r<9&&abs(sin(th-a+PI*.5))*r<.8&&cos(th-a+PI*.5)>0)c=0x98ffff;
                     if(r<6&&abs(th+.66)*r<1)c=0xfbd56f;
                     if(r<1.6)c=0xffffff;
                 }
-                if(c!=0)art.setRGB(x,y+32*f,0xff000000|c);
+                if(c!=0)sample.setRGB(x,y+hi*f,0xff000000|c);
             }
+            var paint=art.createGraphics();
+            paint.setRenderingHint(java.awt.RenderingHints.KEY_INTERPOLATION,java.awt.RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+            paint.drawImage(sample,0,0,n,n*32,null);
+            paint.dispose();
             Path file=root.resolve("textures/item/"+id+".png");
             ImageIO.write(art,"png",file.toFile());
             Files.writeString(Path.of(file+".mcmeta"),"{\"animation\":{\"frametime\":3}}");

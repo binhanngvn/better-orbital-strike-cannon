@@ -13,6 +13,7 @@ public final class Sequence {
     public final Vec3 center, stand;
     public int age, portal=RELEASE, seal, fracture, end, panic=-1;
     public boolean left, cancelled;
+    public boolean viewing; // Client only, cleared on camera exit.
     public record Drop(double x,double z,int ring,float appear,int release,int explode) {}
     public final List<Drop> drops=new ArrayList<>();
     public int core, impact;
@@ -68,7 +69,8 @@ public final class Sequence {
     public double platformRadius(){
         return cancelled||owner<0||kind!=CLEAR?0:1.85*Math.clamp((field()+500+600-age)/600.,0,1);
     }
-    public boolean acting(){return kind==CLEAR&&age>=fracture-125&&age<launch()+12;}
+    public boolean acting(){return kind==CLEAR&&performing(age);}
+    public boolean performing(float tick){return kind==CLEAR&&tick>=fracture-155&&tick<launch()+16;}
     public double turn(float tick){
         double x=Math.clamp((tick-fracture+10)/23.,0,1);
         return Math.PI*(left?-1:1)*x*x*(3-2*x);

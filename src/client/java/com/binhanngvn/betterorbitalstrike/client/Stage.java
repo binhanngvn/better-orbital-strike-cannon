@@ -153,7 +153,7 @@ public final class Stage {
             if(s.platformRadius()>0)platform();
             if(distant&&s.kind==CLEAR)remote();
             if(t>=s.portal&&t<s.portal+s.impact)rain();
-            if(t>=s.fracture-125&&t<s.field()){
+            if(t>=s.fracture-148&&t<s.field()){
                 Vec3 pos=orb(t);
                 if(s.panic<0||t<s.launch()+22)ball(pos);
                 if(s.panic<0)stream(pos);
@@ -288,6 +288,12 @@ public final class Stage {
         }
         void platform(){
             Vec3 pos=s.stand.subtract(s.center);double r=s.platformRadius();
+            circle(pos,r*.95,.008,0xffffefd2);
+            circle(pos.add(0,-.072,0),r*.986,.012,0xffaa83ff);
+            for(int i=0;i<64;i++){
+                double angle=i*TAU/64-t*.009;
+                line(pos.add(polar(angle,r*.93,0)),pos.add(polar(angle,r*(i%4==0?.85:.90),0)),.009,i%4==0?ICE:GOLD);
+            }
             circle(pos,r,.024,GOLD);circle(pos,r*.83,.018,VIOLET);
             for(int j=0;j<32;j++){
                 double a=j*TAU/32+t*.013;
@@ -331,8 +337,13 @@ public final class Stage {
             }
             for(Dial dial:dials){
                 Vec3 p=dial.n.scale(r+.08),x=dial.u,y=dial.v;double size=dial.r*r;
-                loop(p,x,y,size,size*.018,40,GOLD);
-                loop(p,x,y,size*.85,size*.009,32,0xffe39844);
+                loop(p,x,y,size,size*.018,72,GOLD);
+                loop(p,x,y,size*.85,size*.009,64,0xffe39844);
+                loop(p,x,y,size*.1,size*.018,20,ICE);
+                for(int tick=0;tick<60;tick++)if(tick%5!=0){
+                    Vec3 spoke=spoke(x,y,tick*TAU/60,size);
+                    line(p.add(spoke.scale(.93)),p.add(spoke.scale(.975)),size*.008,0xffffe5a0);
+                }
                 for(int i=0;i<12;i++){
                     Vec3 arm=x.scale(cos(TAU*i/12)).add(y.scale(sin(TAU*i/12))).scale(size);
                     line(p.add(arm.scale(.7)),p.add(arm.scale(.93)),size*.022,GOLD);
@@ -352,18 +363,44 @@ public final class Stage {
                 }
             }
         }
+        Vec3 spoke(Vec3 x,Vec3 y,double a,double r){
+            return x.scale(cos(a)*r).add(y.scale(sin(a)*r));
+        }
         void ball(Vec3 p){
-            double r=.183;
-            star(p,.078,t*.078,0xffe5f7ff,1.05);
+            double r=.19;
+            var rotation=FieldLayout.orientation(t*3);
             for(int j=0;j<32;j++){
                 var face=FieldLayout.face(j);
-                var rot=FieldLayout.orientation(t*4);
-                Vec3 mid=p.add(vec(rot.transform(new Vector3f(face.center()))).scale(r));
-                var turn=rot.mul(face.basis());
-                Vec3 x=vec(turn.transform(new Vector3f(1,0,0))),y=vec(turn.transform(new Vector3f(0,0,1)));
-                loop(mid,x,y,r*face.width()*.47,.005,j<12?5:6,t>s.fracture-j?VIOLET:GOLD);
-                // Flush diamond insets leave clear negative space between the seams.
-                quad(mid.add(x.scale(.028)),mid.add(y.scale(.032)),mid.subtract(x.scale(.028)),mid.subtract(y.scale(.032)),0xb76336bd);
+                Vec3 normal=vec(rotation.transform(new Vector3f(face.center())));
+                Vec3 mid=p.add(normal.scale(r));
+                var turn=new org.joml.Quaternionf(rotation).mul(face.basis());
+                Vec3 x=vec(turn.transform(new Vector3f(-1,0,0))),y=vec(turn.transform(new Vector3f(0,0,-1)));
+                int sides=j<12?5:6;
+                double span=r*face.width()*488/1024.;
+                double light=ease((t-s.fracture+148-j%7)/10.);
+                boolean arc=t>s.fracture-28+normal.y*18;
+                int rim=alpha(arc?0xffc39aff:GOLD,light),inlay=alpha(arc?ICE:0xfffff1ce,light);
+                // A recessed enamel bed and raised ribs keep the far side out of the filigree.
+                Vec3 bed=mid.subtract(normal.scale(.003)),peak=mid.add(normal.scale(.009));
+                for(int i=0;i<sides;i++){
+                    double a=TAU*i/sides,b=TAU*(i+1)/sides;
+                    Vec3 u=spoke(x,y,a,span),v=spoke(x,y,b,span);
+                    Vec3 A=mid.add(u),B=mid.add(v);
+                    int enamel=(j<12?0x211443:0x30245c)+0x04060a*((i+j)%3);
+                    quad(A,B,bed,bed,alpha(enamel,light));
+                    line(A,B,.0022,rim);
+                    line(mid.add(u.scale(.84)),mid.add(v.scale(.84)),.0011,inlay);
+                    Vec3 tip=mid.add(u.scale(.72));
+                    Vec3 left=mid.add(spoke(x,y,a-PI/sides,span*.29));
+                    Vec3 right=mid.add(spoke(x,y,a+PI/sides,span*.29));
+                    quad(left,tip,peak,peak,alpha(arc?0x794be5:0xce6d2a,light));
+                    quad(tip,right,peak,peak,alpha(arc?0x48359b:0x814354,light));
+                    line(left,tip,.0016,rim);
+                    line(tip,right,.0016,rim);
+                    line(tip,A,.001,inlay);
+                    line(peak,tip,.0011,inlay);
+                }
+                loop(mid.add(normal.scale(.006)),x,y,span*.19,.0016,20,inlay);
             }
         }
         void stream(Vec3 p){

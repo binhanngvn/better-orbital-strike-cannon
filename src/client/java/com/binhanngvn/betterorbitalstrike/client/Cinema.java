@@ -72,6 +72,7 @@ public final class Cinema {
             pose.popPose();
         }
     }
+    public static boolean playing(){return watching!=null;}
     public static void init(){
         SceneRender.register();
         // Paint under vanilla HUD elements. A preview never tints a player's screen.
@@ -92,6 +93,7 @@ public final class Cinema {
             if(level==null)return;
             for(Marker m:List.copyOf(markers.values())){
                 m.step();
+                m.scene.viewing=m==watching;
                 var s=m.scene;
                 // The platform is seven chunks from the center. On short view distances
                 // vanilla stops tracking the displays there. Draw their mesh locally.
@@ -106,7 +108,7 @@ public final class Cinema {
                                 (sky?id.getPath().startsWith("solar_"):id.getPath().startsWith("arc_"));
                     }).isEmpty();
                 }
-                if(mc.player!=null&&s.owner==mc.player.getId()&&s.acting()){
+                if(m==watching&&mc.player!=null&&s.owner==mc.player.getId()&&s.performing(m.age(0))){
                     if(s.panic<0){
                         float yaw=s.actorYaw(m.age(0));
                         mc.player.setYRot(yaw);
@@ -139,11 +141,16 @@ public final class Cinema {
             m=new Marker(msg);
             markers.put(msg.key(),m);Temporal.local.add(m.scene);
             if(msg.kind()==CLEAR&&msg.owner()==mc.player.getId()&&msg.age()<15)watching=m;
+            m.scene.viewing=m==watching;
         }
         msg.apply(m.scene);m.sync=level.getGameTime();
     }
+    public static boolean offstage(int id){
+        var m=watching;
+        return m!=null&&m.scene.owner==id&&m.age(0)<m.scene.fracture-126&&m.scene.panic<0;
+    }
     public static Marker actor(int id){
-        for(Marker m:markers.values())if(m.scene.owner==id&&m.scene.acting())return m;
+        for(Marker m:markers.values())if(m.scene.owner==id&&m.scene.performing(m.age(0))&&(m==watching||Minecraft.getInstance().player==null||Minecraft.getInstance().player.getId()!=id))return m;
         return null;
     }
     public static boolean assembled(Vec3 pos){

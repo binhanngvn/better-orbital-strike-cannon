@@ -99,12 +99,17 @@ public final class Temporal {
         if(!(w.getEntity(s.owner) instanceof ServerPlayer p)||!p.isAlive())return;
         if(s.age==s.fracture)TimeWorks.award(p,"fracture");
         if(s.age==s.field()&&s.panic<0)TimeWorks.award(p,"constellation");
-        if(s.acting()&&s.panic<0&&s.age<s.launch()){
-            p.setYRot(s.actorYaw(s.age));p.setYBodyRot(p.getYRot());p.setYHeadRot(p.getYRot());
-            p.setDeltaMovement(0,p.getDeltaMovement().y,0);
-        }
         if(s.cancelled)return;
         Vec3 delta=p.position().subtract(s.stand);
+        // Recover if the teleport arrived one or more ticks before the scene packet.
+        if(s.platformRadius()>0&&delta.horizontalDistance()<=s.platformRadius()
+                &&delta.y<-.001&&delta.y>=-2&&p.getDeltaMovement().y<=0){
+            p.teleportTo(w,p.getX(),s.stand.y,p.getZ(),Set.of(),p.getYRot(),p.getXRot(),true);
+            p.setDeltaMovement(Vec3.ZERO);
+            p.resetFallDistance();
+            p.setOnGround(true);
+            return;
+        }
         if(delta.y>.4&&(p.getAbilities().flying||p.isFallFlying()||delta.y>2.1)){
             s.cancelled=true;broadcast(w,s,s.kind);return;
         }
@@ -161,14 +166,21 @@ public final class Temporal {
     }
     public static Vec3 motion(Player p,Vec3 v){
         if(!p.level().isClientSide())return v;
-        for(Sequence s:local)if(s.owner==p.getId()&&s.acting()&&s.panic<0)return new Vec3(0,v.y,0);
+        for(Sequence s:local)if(s.owner==p.getId()&&s.viewing&&s.platformRadius()>0&&s.panic<0){
+            Vec3 d=p.position().subtract(s.stand);
+            if(d.horizontalDistance()<=s.platformRadius()&&Math.abs(d.y)<.35){
+                p.resetFallDistance();
+                p.setDeltaMovement(Vec3.ZERO);
+                return new Vec3(-d.x,Math.min(-.08,v.y),-d.z);
+            }
+        }
         return v.scale(speed(p));
     }
     public static Vec3 floor(Player p,Vec3 v){
         if(v.y>=0)return v;
         for(var s:list(p.level()))if(s.owner==p.getId()&&s.platformRadius()>0){
             var d=p.position().subtract(s.stand);
-            if(d.y>=-.001&&d.y+v.y<=0&&d.horizontalDistance()<=s.platformRadius()){
+            if(d.y>=-.35&&d.y+v.y<=0&&d.horizontalDistance()<=s.platformRadius()){
                 p.resetFallDistance();return new Vec3(v.x,-Math.max(0,d.y),v.z);
             }
         }

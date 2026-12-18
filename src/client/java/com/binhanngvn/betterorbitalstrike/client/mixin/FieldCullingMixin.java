@@ -17,6 +17,10 @@ abstract class FieldCullingMixin {
     @Inject(method="shouldRender",at=@At("RETURN"),cancellable=true)
     private void betterorbitalstrike$visible(Entity entity, Frustum view, double x, double y, double z,
                                             CallbackInfoReturnable<Boolean> ci) {
+        if (entity instanceof net.minecraft.world.entity.player.Player &&
+                com.binhanngvn.betterorbitalstrike.client.Cinema.offstage(entity.getId())) {
+            ci.setReturnValue(false);return;
+        }
         if (!(entity instanceof Display.ItemDisplay item) || !ci.getReturnValueZ()
                 || item.itemRenderState()==null || item.renderState()==null) return;
         var model=item.itemRenderState().itemStack().get(DataComponents.ITEM_MODEL);
