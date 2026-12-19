@@ -28,10 +28,10 @@ public final class TimeWorks {
         Item item=clock?new Item(prop.stacksTo(1)){
             @Override public InteractionResult use(Level level,Player player,InteractionHand hand){
                 ItemStack stack=player.getItemInHand(hand);
-                if(player.getCooldowns().isOnCooldown(stack))return InteractionResult.FAIL;
+                if(Sequence.DEMO_COOLDOWNS&&player.getCooldowns().isOnCooldown(stack))return InteractionResult.FAIL;
                 if(player instanceof ServerPlayer p){
                     Temporal.clock(p);
-                    player.getCooldowns().addCooldown(stack,6000);
+                    if(Sequence.DEMO_COOLDOWNS)player.getCooldowns().addCooldown(stack,6000);
                     award(p,"time_stop");
                 }
                 return InteractionResult.SUCCESS;

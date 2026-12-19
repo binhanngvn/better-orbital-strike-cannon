@@ -13,30 +13,22 @@ public final class CastPose {
     public static float pulse(float t,float start,float peak,float finish){
         return ramp(t,start,peak)-ramp(t,peak,finish);
     }
-    public final float lift,catching,toss,reach,draw,release,shoulder,lean,bank,glance,look,rest,breath;
+    public final float lift,grip,reach,draw,release,shoulder,lean,bank,glance,look,rest,breath;
     public CastPose(float a){
-        // Each throw has a shorter upward flick, an airborne arc, then a catch with give.
-        float air=0,dip=0,flick=0;
-        for(int i=0;i<3;i++){
-            float t=a+(i==0?126:i==1?102:83);
-            float flight=i==1?15:13;
-            float u=clamp(t/flight,0f,1f);
-            air+=4*u*(1-u)*(i==1?.44f:i==0?.32f:.26f);
-            flick+=pulse(t,-3,1.5f,9);
-            dip+=pulse(t,flight-2,flight+1.4f,flight+5.6f);
-        }
-        toss=air;catching=dip;
-        lift=ramp(a,-69,-52);
-        breath=(float)sin((a+90)*.14)*.014f;
-        glance=ramp(a,-30,-11)-ramp(a,-9,12);
-        look=pulse(a,-34,-19,9);
-        draw=pulse(a,-14,3,14);
-        reach=ramp(a,2,16);
-        release=pulse(a,10,18,25);
-        rest=ramp(a,18,29);
-        lean=.105f*dip-.11f*look-.15f*draw+.22f*release;
-        bank=.21f*glance+.12f*draw-.14f*release;
-        shoulder=ramp(a,-155,-133)*(1.00f+.17f*flick-.13f*dip+.45f*lift+.035f*look-.34f*draw+.10f*reach+.035f*release-1.55f*rest+breath);
+        // The palm stays under the core. Shoulder, gaze and torso settle at different times.
+        lift=ramp(a,-91,-56);
+        grip=ramp(a,-54,-36)-ramp(a,7,17);
+        breath=(float)sin((a+90)*.105)*.012f;
+        glance=pulse(a,-29,-9,12);
+        look=pulse(a,-36,-22,-6);
+        draw=pulse(a,-13,2,14);
+        reach=ramp(a,1,16);
+        release=pulse(a,10,18,27);
+        rest=ramp(a,19,32);
+        lean=.042f*grip-.065f*draw+.115f*release+breath;
+        bank=.115f*glance+.05f*draw-.075f*release;
+        shoulder=ramp(a,-155,-128)*(1.06f+.40f*lift-.045f*grip-.21f*draw+.11f*reach
+                +.032f*release-1.57f*rest+breath);
     }
     public Vec3 palm(Sequence s,float tick){
         Vec3 f=s.facing().yRot((float)s.turn(tick));
@@ -44,6 +36,6 @@ public final class CastPose {
         double forward=.615*sin(shoulder)+.024;
         double across=.3125;
         return s.stand.subtract(s.center).add(f.scale(forward)).add(side.scale(across))
-                .add(0,1.375-.60*cos(shoulder)+.251+toss-.08*reach,0);
+                .add(0,1.375-.60*cos(shoulder)+.288-.051*grip+.034*reach,0);
     }
 }

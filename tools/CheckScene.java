@@ -46,7 +46,15 @@ public final class CheckScene {
                     s.left=left;
                     check(stage.orb(s.launch()).distanceTo(stage.orb(s.launch()+.01f))<.01);
                     check(stage.orb(s.launch()+65).distanceTo(new Vec3(0,1.5,0))<1e-4);
-                    if(kind==CLEAR)check(s.performing(s.fracture-145));
+                    if(kind==CLEAR){
+                        check(s.performing(s.fracture-145));
+                        // Before raising the hand only breathing can move the core vertically.
+                        double hold=stage.orb(s.fracture-125).y;
+                        for(float a=-125;a< -91;a+=.25f)
+                            check(Math.abs(stage.orb(s.fracture+a).y-hold)<.02);
+                        var closed=new com.binhanngvn.betterorbitalstrike.client.CastPose(-32);
+                        check(closed.grip==1&&new com.binhanngvn.betterorbitalstrike.client.CastPose(17).grip==0);
+                    }
                     for(float t=s.fracture-148;t<s.launch();t+=.25f){
                         check(stage.orb(t).distanceTo(stage.orb(t+.25f))<.16);
                         if(kind==CLEAR){
@@ -67,6 +75,8 @@ public final class CheckScene {
                 check(sample(stage,s,1221)==0);
             }else{
                 check(sample(stage,s,30)==0);
+                int glass=sample(stage,s,s.end-91);
+                check(glass>0&&sample(stage,s,s.end-76)>glass);
                 check(sample(stage,s,77)>0);
                 check(sample(stage,s,126)==0);
             }

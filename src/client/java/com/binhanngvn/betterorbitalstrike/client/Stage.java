@@ -36,11 +36,42 @@ public final class Stage {
         return faces;
     }
     private static final List<Surface> PENT=surface("arc_pent"), HEX=surface("arc_hex");
+    private record Pane(Vec3 a,Vec3 b,Vec3 c,Vec3 d,Vec3 mid,double start,double kick,double spin){}
+    private final List<Pane> panes=new ArrayList<>();
+
+    // Adjacent shards share a jagged edge all the way from the impact to the rim.
+    private void glass(Random random){
+        boolean law=s.kind==LAW;
+        int cuts=law?19:13,steps=10;
+        double radius=law?96:50;
+        Vec3[] prev=new Vec3[cuts];
+        Arrays.fill(prev,new Vec3(0,1.68,0));
+        double[] offset=new double[cuts],delay=new double[cuts];
+        for(int i=0;i<cuts;i++){
+            offset[i]=random.nextDouble()*.36;
+            delay[i]=random.nextDouble()*6;
+        }
+        for(int j=1;j<=steps;j++){
+            Vec3[] row=new Vec3[cuts];
+            for(int i=0;i<cuts;i++){
+                double a=TAU*(i+offset[i]+random.nextDouble()*.48)/cuts;
+                double r=radius*(j==steps?1:(j+random.nextDouble()*.64-.32)/steps);
+                row[i]=polar(a,r,1.68);
+            }
+            for(int i=0;i<cuts;i++){
+                int n=(i+1)%cuts;
+                Vec3 mid=prev[i].add(row[i]).add(row[n]).add(prev[n]).scale(.25);
+                panes.add(new Pane(prev[i],row[i],row[n],prev[n],mid,
+                        -24+delay[i]+(j-1)*1.31,.5+random.nextDouble(),random.nextDouble()*6-3));
+            }
+            prev=row;
+        }
+    }
     public Stage(Sequence s){
         this.s=s;
         Random random=new Random(s.key);
         for(int i=0;i<sparks.length;i++)sparks[i]=unit(random);
-        if(s.kind==NUKE||s.kind==LAW)return;
+        if(s.kind==NUKE||s.kind==LAW){glass(random);return;}
         for(int i=0;i<(s.clockFace()?10:28);i++){
             Vec3 n=unit(random);
             Vec3 u=n.cross(unit(random)).normalize();
@@ -269,10 +300,44 @@ public final class Stage {
                 star(new Vec3(d.x(),70.8-u*40,d.z()),size,d.x()+age*.041+u,VIOLET,.15+u);
             }
         }
+        void breakGlass(double age,boolean law){
+            double show=ease((age+28)/6);
+            if(show<=0)return;
+            for(Pane pane:panes){
+                double k=clamp((age+pane.spin)/(law?15:21),0,1);
+                double lit=show*(1-ease((k-.34)/.66));
+                if(lit<=0)continue;
+                double blast=(1-pow(1-k,2))*pane.kick;
+                Vec3 offset=pane.mid.multiply(1,0,1).normalize().scale(blast*(law?26:6))
+                        .add(0,blast*(law?13:5)+sin(k*PI)*4,0);
+                Vec3 mid=pane.mid.add(offset);
+                double angle=k*pane.spin;
+                Vec3 a=mid.add(spin(pane.a.subtract(pane.mid),angle));
+                Vec3 b=mid.add(spin(pane.b.subtract(pane.mid),angle));
+                Vec3 c=mid.add(spin(pane.c.subtract(pane.mid),angle));
+                Vec3 d=mid.add(spin(pane.d.subtract(pane.mid),angle));
+                quad(a,b,c,d,alpha(law?0x581632:0x15235d,lit*(.38+.08*pane.spin+.22*k)));
+                double split=clamp((age-pane.start)/1.45,0,1);
+                if(split<=0)continue;
+                Vec3 tip=a.lerp(b,split);
+                double w=law?.36:.24;
+                int edge=law?0xffff7025:0xff328aff;
+                line(a,tip,w*1.85,alpha(0x150d32,.88*lit));
+                line(a.add(0,.32,0),tip.add(0,.32,0),w*1.35,alpha(edge,lit));
+                line(a.add(0,.63,0),tip.add(0,.63,0),w*.68,alpha(0xfffbffff,lit));
+                double fork=ease((age-pane.start-1.4)/5);
+                if(fork>0&&(pane.spin>.45||k>0)){
+                    Vec3 branch=b.lerp(c,fork);
+                    line(b,branch,w*.85,alpha(law?GOLD:ICE,lit));
+                    line(branch,branch.lerp(mid,.62*fork),w*.49,alpha(0xfff4ffff,lit));
+                }
+            }
+        }
         void after(){
             boolean law=s.kind==LAW;
             double a=t-(s.end-66);
-            if(a< -10)return;
+            breakGlass(a,law);
+            if(a< -7)return;
             for(int i=0;i<sparks.length;i++){
                 Vec3 u=sparks[i];double f=atan2(u.z,u.x),r=(law?96:50)*(.65+.33*u.y);
                 double k=clamp((a+u.x*7)/(law?17:28),0,1);
@@ -281,16 +346,40 @@ public final class Stage {
                 if(law && a>=0&&k<1){
                     // Radial splinters travel with the shock front.
                     line(p,p.subtract(u.scale(9*(1-k))),.12*(1-k),GOLD);
-                }else if(!law&&a<7){
-                    Vec3 tip=p.add(polar(f+.67,1.7,.05));
-                    line(p,tip,.068,ICE);
-                    line(tip,tip.add(polar(f-.48,1.25,.22)),.055,0xffdeffff);
                 }
                 if(k>0)star(p,(law?.64:.42)*(.82+.17*sin(t*.23+i))*(1-ease((a-56)/10)),f+t*.06,law?GOLD:ICE,i);
             }
         }
         void platform(){
             Vec3 pos=s.stand.subtract(s.center);double r=s.platformRadius();
+            // Two counter-rotating rosettes, inset gems and a suspended lower rim.
+            for(int layer=0;layer<2;layer++){
+                double y=layer==0?.014:-.058;
+                double phase=(layer==0?.006:-.009)*t+layer*PI/8;
+                for(int i=0;i<8;i++){
+                    double a=phase+i*PI/4;
+                    Vec3 last=pos.add(polar(a,r*.20,y));
+                    for(int j=1;j<=20;j++){
+                        double u=j*TAU/20;
+                        double dist=r*(.2+(layer==0?.56:.43)*(.5-.5*cos(u)));
+                        Vec3 next=pos.add(polar(a+.26*sin(u),dist,y));
+                        line(last,next,.009,layer==0?0xffceb4ff:0xff649cee);
+                        last=next;
+                    }
+                    if(layer==0){
+                        Vec3 tip=pos.add(polar(a,r*.70,y+.012));
+                        Vec3 base=pos.add(polar(a,r*.47,y+.012));
+                        Vec3 left=pos.add(polar(a-.075,r*.58,y+.012));
+                        Vec3 right=pos.add(polar(a+.075,r*.58,y+.012));
+                        quad(tip,left,base,base,0xc3ffe2a3);
+                        quad(tip,base,right,right,0xc3896aff);
+                        star(pos.add(polar(a,r*.88,.046)),r*.046,t*.029+i,ICE,0);
+                    }
+                }
+            }
+            circle(pos.add(0,-.13,0),r*.78,.013,0xff8768e3);
+            circle(pos,r*.23,.012,GOLD);
+            circle(pos,r*.36,.007,ICE);
             circle(pos,r*.95,.008,0xffffefd2);
             circle(pos.add(0,-.072,0),r*.986,.012,0xffaa83ff);
             for(int i=0;i<64;i++){
@@ -301,7 +390,7 @@ public final class Stage {
             for(int j=0;j<32;j++){
                 double a=j*TAU/32+t*.013;
                 Vec3 p=pos.add(polar(a,r,0)),q=pos.add(polar(a+TAU/32,r,0));
-                quad(pos,p,q,pos,0x448583ef);
+                quad(pos,p,q,pos,0x75443189);
                 line(p,pos.add(polar(a+.07,r*.81,0)),.012,0xfffccd83);
             }
         }
@@ -369,11 +458,45 @@ public final class Stage {
         Vec3 spoke(Vec3 x,Vec3 y,double a,double r){
             return x.scale(cos(a)*r).add(y.scale(sin(a)*r));
         }
+        // The block skin has no finger joints. Four luminous articulated ribs
+        // and an opposing thumb curl from the palm without replacing the skin.
+        void grasp(Vec3 p){
+            float age=t-s.fracture;
+            if(s.owner<0||age< -71||t>=s.launch())return;
+            double light=ease((age+71)/16)*(1-ease((age-7)/10));
+            Vec3 f=s.facing().yRot((float)s.turn(t));
+            Vec3 side=new Vec3(-f.z,0,f.x).scale(s.left?-1:1);
+            for(int i=0;i<5;i++){
+                boolean thumb=i==4;
+                double bend=ease((age+55-i*1.1)/15)*(1-ease((age-5)/11));
+                Vec3 axis=thumb?side.scale(-1):f;
+                double shift=thumb?.035:(i-1.5)*.052;
+                Vec3 base=p.add((thumb?f:side).scale(shift));
+                double radius=sqrt(.211*.211-shift*shift);
+                Vec3 last=base.add(0,-radius,0);
+                // Anchor each knuckle to the top of the block hand.
+                Vec3 wrist=last.subtract(f.scale(.104)).add(0,-.028,0);
+                line(wrist,last,.013,alpha(0xffbda6ff,light));
+                for(int j=1;j<=5;j++){
+                    double u=j/5.;
+                    double theta=u*(.76+bend*(thumb?.94:1.23-.12*abs(i-1)));
+                    Vec3 next=base.add(axis.scale(radius*sin(theta)+u*.065*(1-bend)))
+                            .add(0,-radius*cos(theta),0);
+                    line(last,next,(thumb?.019:.016)*(1-.34*u),alpha(j==5?ICE:j%2==1?VIOLET:0xffe6dbff,light));
+                    last=next;
+                }
+            }
+        }
         void ball(Vec3 p){
             // Scale the complete field in local space, including the three inclined
             // orbits and animated constellations. No separate miniature artwork.
+            grasp(p);
             float age=t-s.fracture+148;
             var model=new org.joml.Matrix4f().translation((float)p.x,(float)p.y,(float)p.z).scale(.19f/96);
+            // Free rotation slows as the fingers close and resumes on release.
+            float a=t-s.fracture;
+            float roll=(float)(.022*(min(a,-54)+148)+.20*ease((a+54)/18)+.52*ease((a-6)/21));
+            model.rotateY(roll);
             var tr=new org.joml.Matrix4f();
             for(int i=0;i<(s.panic<0?47:35);i++){
                 tr.set(model).mul(FieldShell.frame(i,age,true).getMatrix());
@@ -382,11 +505,20 @@ public final class Stage {
         }
         void stream(Vec3 p){
             for(int i=0;i<sparks.length;i++){
-                double k=(t-s.fracture+68-i%87)/36;
+                double k=(t-s.fracture+91-i%103)/36;
                 if(k>0&&k<1){
                     Vec3 start=i%3==0?sparks[i].scale(96):polar(i*2.39996,94,i%3==1?73:1);
-                    Vec3 v=start.lerp(p,1-pow(1-k,2)).add(0,(6+2*sparks[i].y)*sin(k*PI)*(1-k),0);
-                    star(v,.034+.35*(1-k),t*.13+i,i%3==2?VIOLET:GOLD,i);
+                    Vec3 v=start.lerp(p,1-pow(1-k,3)).add(0,(6+2*sparks[i].y)*sin(k*PI)*(1-k),0);
+                    // Bend the final approach over the hand, clear of the close-up lens.
+                    if(s.owner>=0&&k>.61&&t<s.launch()){
+                        Vec3 f=s.facing().yRot((float)s.turn(t));
+                        Vec3 side=new Vec3(-f.z,0,f.x).scale(s.left?-1:1);
+                        double u=(1-k)/.39,theta=i*2.39996+3*u;
+                        Vec3 curl=p.add(f.scale(.92*u)).add(side.scale(1.44*u*cos(theta)))
+                                .add(0,u*(2.25+1.15*sin(theta)),0);
+                        v=v.lerp(curl,ease((k-.61)/.16));
+                    }
+                    star(v,.014+.26*(1-k)*(1-k),t*.13+i,i%3==2?VIOLET:GOLD,i);
                 }
                 double u=(t-s.launch()-i%35)/27;
                 if(u>0&&u<1){

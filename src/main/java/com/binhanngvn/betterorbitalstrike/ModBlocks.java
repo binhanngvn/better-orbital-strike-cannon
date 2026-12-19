@@ -174,7 +174,7 @@ public class ModBlocks {
     }
 
     public static void primeNukeClear(ServerLevel world, BlockPos pos, @Nullable LivingEntity causer) {
-        if(causer instanceof ServerPlayer p){
+        if(Sequence.DEMO_COOLDOWNS&&causer instanceof ServerPlayer p){
             ItemStack token=new ItemStack(ModItems.NUKE_CLEAR);
             if(p.getCooldowns().isOnCooldown(token)) {
                 p.sendSystemMessage(net.minecraft.network.chat.Component.literal("Nuke Clear · Cooldown"));

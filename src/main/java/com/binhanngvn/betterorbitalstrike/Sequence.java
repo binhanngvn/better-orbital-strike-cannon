@@ -7,6 +7,8 @@ import net.minecraft.world.entity.Entity;
 /** Tick coordinates shared by server simulation and the client camera/geometry. */
 public final class Sequence {
     public static final int CLEAR=1, CLOCK=2, NUKE=3, LAW=4, PREVIEW=5, WATCH=6, STOP=7, PREVIEW_CLOCK=8;
+    // Restore normal cooldowns when promoting the demo to a stable release.
+    static final boolean DEMO_COOLDOWNS=false;
     public static final int RELEASE=51, FIRST=34, FALL=24, THROW=17, BUILD=76;
     public final int kind, owner;
     public final long key;

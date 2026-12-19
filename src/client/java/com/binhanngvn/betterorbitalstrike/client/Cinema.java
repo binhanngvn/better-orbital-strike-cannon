@@ -228,19 +228,19 @@ public final class Cinema {
                 eye=s.center.add(f.scale(149+29*wide)).add(side.scale(48-19*wide)).add(0,69+19*wide,0);
                 aim=s.center.add(0,19+6*wide,0);
             }
-        }else if(a< -53){
-            // A continuous back-to-front arc settles while the hand catches.
-            double u=ease((a+125)/41),push=ease((a+92)/39);
-            double angle=PI*(1-u)+.38;
+        }else if(a< -56){
+            // Move from the back shoulder to the raised palm before cutting to eye level.
+            double u=ease((a+125)/49),push=ease((a+97)/44);
+            double angle=PI*(1-u)+.21;
             double radius=3.24-.87*u-.82*push;
             eye=p.add(f.scale(cos(angle)*radius)).add(side.scale(-sin(angle)*radius))
                     .add(0,.10+.24*sin(PI*u)-.05*push,0);
-            aim=p.add(side.scale(.14)).add(0,-.24+.20*push,0);
+            aim=p.add(side.scale(.14)).add(0,-.32+.24*push,0).lerp(s.center.add(m.layout.orb(t)),.38*push);
         }else if(a< -31){
             // Just beyond the face shell, facing the real skin arm and its prop.
             // Keep the model attached to the scene, not the vanilla inventory hand.
-            double u=ease((a+53)/22);
-            eye=p.add(f.scale(.316)).add(side.scale(-.177+.046*u)).add(0,.10-.024*u,0);
+            double u=ease((a+56)/25);
+            eye=p.add(f.scale(.363+.055*u)).add(side.scale(-.298+.182*u)).add(0,.17-.065*u,0);
             aim=s.center.add(m.layout.orb(t)).add(0,-.036+.01*u,0);
         }else{
             double reveal=ease((a+31)/25),cast=ease((a+6)/26);

@@ -29,7 +29,7 @@ Nuke and LawNuke use one release height based on the selected block. On flat gro
 
 ## Nuke Clear
 
-Ignite the block with flint and steel or a fire charge. The caster moves to a small platform 112 blocks from the target and 84 blocks above it, with a random direction and a 10-minute cooldown. Redstone and dispenser activations run without a caster.
+Ignite the block with flint and steel or a fire charge. The caster moves to a small platform 112 blocks from the target and 84 blocks above it, with a random direction. The DEMO temporarily disables the 10-minute Nuke Clear cooldown. Redstone and dispenser activations run without a caster.
 
 1. The core rises as a golden sphere expands to a radius of 96 blocks. Slowing spreads inward. Near the middle, movement can fall to 2% of normal. The caster is exempt from this strike. Inside the sphere, healing is blocked and each 30 seconds of continuous exposure costs half a heart, even in Creative. As cracks spread, speed and healing return.
 2. An overhead gate releases 1,887 stars from the outside in. They turn into TNT. The center detonates first and the blasts spread outward. Stab strikes advance along four diagonals, pacing the depth of each shaft.
@@ -50,7 +50,7 @@ The caster's camera starts automatically. Nearby players inside the sphere can c
 
 Buried Treasure, Ancient City and End City treasure chests roll independently for one gear and one shard. There is no guaranteed drop after a set number of chests.
 
-Use a Time Clock for a 24-block sphere that slows movement to 32% for up to a minute, with a five-minute cooldown from activation. It spares its user, allows healing and fades without dealing damage. These durations assume 20 TPS.
+Use a Time Clock for a 24-block sphere that slows movement to 32% for up to a minute, with the five-minute cooldown temporarily disabled in the DEMO. It spares its user, allows healing and fades without dealing damage. These durations assume 20 TPS.
 
 ## Demo limits
 
