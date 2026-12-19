@@ -15,6 +15,7 @@ import org.joml.Vector3f;
 
 public final class StrikeVfx {
     public static final int FLIGHT = 24;
+    public static final int ROD_FLIGHT=32,ROD_HOLD=20,ROD_BLAST=ROD_FLIGHT+ROD_HOLD;
     private static class Ring extends Display.ItemDisplay {
         private Vector3f timing;
         @Override public void tick() {
@@ -62,11 +63,11 @@ public final class StrikeVfx {
 
     StrikeVfx(java.util.List<Display> tracked) { this.tracked = tracked; }
 
-    void show(ServerLevel world, BlockPos center, int radius, int spread) {
+    void show(ServerLevel world, BlockPos center, int radius) {
         String theme = radius > 50 ? "solar" : "ion";
         String[] parts = {"rim", "wave", "dial", "core"};
         for (int i = 0; i < parts.length; i++) {
-            timed(world, center, theme + "_" + parts[i], 1.24+i*.08, radius, FLIGHT, FLIGHT+20, Math.max(8,spread+3));
+            timed(world, center, theme + "_" + parts[i], 1.24+i*.08, radius, ROD_FLIGHT, ROD_BLAST, 8);
         }
     }
 

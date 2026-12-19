@@ -144,8 +144,8 @@ final class VfxPreview {
             }
             case "stab_shot" -> { fx.stab(world,center,true); return 18; }
             case "nuke_shot","lawnuke_shot" -> { boolean small=part.equals("nuke_shot");
-                fx.show(world,center,small ? 50 : 96,small ? 5 : StrikeVfx.PREVIEW_SPREAD);
-                var shot=Temporal.start(world,center,null,small?Sequence.NUKE:Sequence.LAW,small?115:126);
+                fx.show(world,center,small ? 50 : 96);
+                var shot=Temporal.start(world,center,null,small?Sequence.NUKE:Sequence.LAW,StrikeVfx.ROD_BLAST+66);
                 scenes.add(shot);
                 return shot.end; }
             case "nuke_clear","temporal_domain","starfall","time_clock","assembly" -> { return demo(part); }

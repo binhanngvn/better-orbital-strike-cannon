@@ -62,6 +62,15 @@ jar { from('LICENSE') { rename { "LICENSE_${project.name}" } } }
 processResources {
     inputs.file("tools/Relief.java")
     doLast {
+        def json = new groovy.json.JsonSlurper()
+        def assets = new File(destinationDir, "assets/betterorbitalstrike")
+        def lang = json.parse(new File(assets,"lang/en_us.json"))
+        def names = new File(destinationDir,"data/betterorbitalstrike/advancement").listFiles()
+            .findAll { it.name.endsWith(".json") }.collect {
+                def title = json.parse(it).display.title
+                title instanceof Map ? lang[title.translate] : title
+            }
+        new File(assets,"atlas-titles.txt").setText(names.sort().join("\n"),"UTF-8")
         providers.exec {
             commandLine new File(System.getProperty("java.home"), "bin/java"), "tools/Relief.java", destinationDir
         }.result.get().assertNormalExitValue()

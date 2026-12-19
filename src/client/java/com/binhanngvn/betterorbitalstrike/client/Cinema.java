@@ -68,7 +68,7 @@ public final class Cinema {
             var offset=m.scene.center.subtract(eye);
             pose.pushPose();
             pose.translate(offset.x,offset.y,offset.z);
-            nodes.submitCustomGeometry(pose,RenderTypes.debugQuads(),(matrix,out)->m.layout.draw(matrix,out,t));
+            nodes.submitCustomGeometry(pose,RenderTypes.debugQuads(),(matrix,out)->m.layout.draw(matrix,out,t,offset.scale(-1)));
             pose.popPose();
         }
     }
@@ -144,10 +144,6 @@ public final class Cinema {
             m.scene.viewing=m==watching;
         }
         msg.apply(m.scene);m.sync=level.getGameTime();
-    }
-    public static boolean offstage(int id){
-        var m=watching;
-        return m!=null&&m.scene.owner==id&&m.age(0)<m.scene.fracture-126&&m.scene.panic<0;
     }
     public static Marker actor(int id){
         for(Marker m:markers.values())if(m.scene.owner==id&&m.scene.performing(m.age(0))&&(m==watching||Minecraft.getInstance().player==null||Minecraft.getInstance().player.getId()!=id))return m;

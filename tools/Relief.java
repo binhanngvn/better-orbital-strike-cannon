@@ -527,11 +527,11 @@ class Relief {
     static void temporalItems(Path root)throws IOException{
         int[] gold={0x503059,0x904923,0xe79136,0xffda73,0xfff6c4};
         for(String id:List.of("time_shard","time_gear","time_clock")){
-            final int n=128,hi=n*2;
-            BufferedImage art=new BufferedImage(n,n*32,BufferedImage.TYPE_INT_ARGB);
-            BufferedImage sample=new BufferedImage(hi,hi*32,BufferedImage.TYPE_INT_ARGB);
-            for(int f=0;f<32;f++)for(int y=0;y<hi;y++)for(int x=0;x<hi;x++){
-                double a=f*PI/16,u=(x+.5)*32/hi-16,v=(y+.5)*32/hi-16,r=hypot(u,v),th=atan2(v,u),s=cos(a);
+            final int n=128,hi=n*2,frames=id.equals("time_clock")?30:32;
+            BufferedImage art=new BufferedImage(n,n*frames,BufferedImage.TYPE_INT_ARGB);
+            BufferedImage sample=new BufferedImage(hi,hi*frames,BufferedImage.TYPE_INT_ARGB);
+            for(int f=0;f<frames;f++)for(int y=0;y<hi;y++)for(int x=0;x<hi;x++){
+                double a=f*TAU/frames,u=(x+.5)*32/hi-16,v=(y+.5)*32/hi-16,r=hypot(u,v),th=atan2(v,u),s=cos(a);
                 int c=0;
                 if(id.endsWith("shard")){
                     double h=.89*u+.41*v,w=.89*v-.41*u;
@@ -564,15 +564,15 @@ class Relief {
             }
             var paint=art.createGraphics();
             paint.setRenderingHint(java.awt.RenderingHints.KEY_INTERPOLATION,java.awt.RenderingHints.VALUE_INTERPOLATION_BILINEAR);
-            paint.drawImage(sample,0,0,n,n*32,null);
+            paint.drawImage(sample,0,0,n,n*frames,null);
             paint.dispose();
             Path file=root.resolve("textures/item/"+id+".png");
             ImageIO.write(art,"png",file.toFile());
-            Files.writeString(Path.of(file+".mcmeta"),"{\"animation\":{\"frametime\":3}}");
+            Files.writeString(Path.of(file+".mcmeta"),"{\"animation\":{\"frametime\":"+(frames==30?40:3)+"}}");
         }
         var clockFile=root.resolve("textures/item/time_clock.png");
         Files.copy(clockFile,root.resolve("textures/item/time_clock_slow.png"),java.nio.file.StandardCopyOption.REPLACE_EXISTING);
-        Files.writeString(root.resolve("textures/item/time_clock_slow.png.mcmeta"),"{\"animation\":{\"frametime\":16}}");
+        Files.writeString(root.resolve("textures/item/time_clock_slow.png.mcmeta"),"{\"animation\":{\"frametime\":40}}");
         Path back=root.resolve("textures/gui/advancements/backgrounds/eclipse.png");
         Files.createDirectories(back.getParent());
         new Atlas().build(back,root.resolve("textures/gui/sprites/atlas"));
@@ -589,6 +589,7 @@ class Relief {
         Files.createDirectories(root.resolve("mesh/item"));
         temporalItems(root);
         new Atlas().symbols(root);
+        new Atlas().lettering(root);
         palette(root,"sun",0xac2111,0xef4812,0xff8a1d,0xffc249,0xffeca3,0xfffced);
         palette(root,"ice",0x173bb7,0x2269ed,0x229dff,0x50ddff,0xb2f9ff,0xf7ffff);
         palette(root,"astral",0x4a1b91,0x7a42ef,0xb079ff,0xe1bdff,0x88ffff,0xfbffff);
@@ -738,6 +739,19 @@ class Atlas {
                     "{\"model\":{\"type\":\"minecraft:model\",\"model\":\""+ref+"\"}}");
         }
     }
+    void lettering(Path root)throws IOException{
+        Path dir=root.resolve("textures/gui/sprites/atlas");
+        for(String title:Files.readAllLines(root.resolve("atlas-titles.txt"))){
+            begin(120,13);
+            g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING,RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+            g.setRenderingHint(RenderingHints.KEY_FRACTIONALMETRICS,RenderingHints.VALUE_FRACTIONALMETRICS_ON);
+            g.setFont(new Font(Font.SANS_SERIF,Font.BOLD,10));
+            double w=g.getFontMetrics().getStringBounds(title,g).getWidth();
+            g.scale(min(1,117/w),1);
+            ink(0xf9f7ff,255,1);g.drawString(title,0,10);
+            save(dir.resolve("title_"+Integer.toHexString(title.hashCode())+".png"));
+        }
+    }
     void map(){
         begin(234,113);
         sky(234,113,18);
@@ -771,10 +785,13 @@ class Atlas {
         g.rotate(.4);g.translate(-196,-19);
         for(int i=0;i<3;i++){
             ink(i==0?0x423573:i==1?0x252351:0x0b1029,255,.4);
-            for(int x=0;x<234;x++){
-                int h=(int)(4+(1+sin(x*.09+i*1.4))*3+(2-i)*3+rand.nextInt(3));
-                g.fillRect(x,113-h,1,h);
+            var ridge=new Path2D.Double();
+            ridge.moveTo(-1,114);
+            for(double x=-1;x<=235;x+=.25){
+                double h=4+(1+sin(x*.09+i*1.4))*3+(2-i)*3+sin(x*.23+i)+.6*sin(x*.54);
+                ridge.lineTo(x,113-h);
             }
+            ridge.lineTo(235,114);ridge.closePath();g.fill(ridge);
         }
         ink(0x99eaff,170,.35);
         int[] x={4,11,26,30,46,61,68},y={40,18,21,11,17,6,12};
@@ -803,19 +820,44 @@ class Atlas {
     void build(Path back,Path dir)throws IOException{
         Files.createDirectories(dir);
         map();save(back);
+        begin(256,256);
+        Shape frame=new RoundRectangle2D.Double(.5,.5,251,139,13,13);
+        g.setPaint(new GradientPaint(0,0,new Color(0x16132f),252,140,new Color(0x111933)));
+        g.fill(frame);
+        ink(0xc9acff,240,.8);g.draw(frame);
+        ink(0xffda84,210,.48);
+        g.draw(new RoundRectangle2D.Double(2.5,2.5,247,135,10,10));
+        g.draw(new Rectangle2D.Double(8.35,17.35,235.3,114.3));
+        g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING,RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+        g.setFont(new Font(Font.SANS_SERIF,Font.BOLD,9));
+        ink(0xffedbe,255,1);
+        g.drawString("Better Orbital Strike Cannon",21,13);
+        flare(13,10,4);
+        for(int i=0;i<3;i++)flare(237-i*8,10,i==1?3:1.7);
+        ink(0xaf98e7,205,.45);
+        line(170,10,215,10);line(85,135,167,135);
+        g.setComposite(AlphaComposite.Clear);
+        g.fillRect(9,18,234,113);
+        save(dir.resolve("../../atlas_frame.png"));
         for(int k=0;k<5;k++){
             for(int flag=0;flag<2;flag++){
                 begin(26,26);medal(k,flag==1);
                 save(dir.resolve("badge"+k+"_"+flag+".png"));
             }
-            begin(160,32);sky(160,32,k+17);
+            begin(160,32);
+            var panel=new RoundRectangle2D.Double(.7,.7,158.6,30.6,28,28);
+            g.clip(panel);sky(160,32,k+17);
             int accent=accents[k];
-            ink(0x090b24,202,1);g.fillRect(30,2,127,28);
+            g.setPaint(new GradientPaint(28,0,new Color(0x100f29),148,0,new Color(accent|0x30000000,true)));
+            g.fillRect(25,0,135,32);
+            ink(0x0a0c24,145,1);g.fill(panel);
             ink(accent,240,.65);
-            line(1,1,54,1);line(5,31,155,31);line(146,1,159,1);
-            line(159,1,159,9);line(159,25,159,31);
+            g.setClip(null);g.draw(panel);g.clip(panel);
             ink(accent,110,.45);
             for(int n=0;n<4;n++)ring(157,3,8+n*3);
+            g.setFont(new Font(Font.SANS_SERIF,Font.BOLD,7));
+            ink(accent,255,1);
+            g.drawString(new String[]{"STRIKE","FUSION","TIME","ECLIPSE","DRAGON"}[k],34,11);
             g.translate(3,3);medal(k,true);
             save(dir.resolve("toast"+k+".png"));
         }

@@ -4,7 +4,7 @@
 	"compatibilityLevel": "JAVA_21",
 	"client": [
 		"MeshBakeMixin",
-        "SkipHintMixin", "ActorMixin", "CastHandMixin", "DirectorMixin", "ToastMixin", "AtlasMixin", "MedalMixin",
+        "SkipHintMixin", "ActorMixin", "CastHandMixin", "DirectorMixin", "ToastMixin", "AtlasMixin", "AtlasFrameMixin", "MedalMixin",
 		"StrokeRendererMixin",
 		"ItemLayers",
 		"FieldCullingMixin",

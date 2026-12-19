@@ -25,17 +25,17 @@ Download [better-orbital-strike-cannon-1.3.0-DEMO-1.21.11-26.x.jar](https://gith
 | Nuke | 661 TNT across a disk with a 50-block radius. The blue ring fractures into drifting stars. |
 | LawNuke | 1,887 TNT across a disk with a 96-block radius. The gold ring bursts outward. |
 
-Nuke and LawNuke use one release height based on the selected block. On flat ground, impact occurs on tick 24 and detonation starts 20 ticks later. Server tick time sets the number of blasts per tick. Nuke uses 21, 26 or 34 ticks and LawNuke uses 59, 73 or 95 ticks. TNT power stays the same. Slopes can leave some drops airborne at detonation. Terrain loading times out after 400 ticks.
+Nuke and LawNuke launch all circles together. Each circle has a random starting angle, with bounded variation along its circumference. The center never moves sideways. All TNT reach the plane above the selected block on tick 32 and detonate together 20 ticks later (one second at 20 TPS). Slopes can leave some TNT airborne at detonation. Simultaneous explosions may stall the server. Terrain loading times out after 400 ticks.
 
 ## Nuke Clear
 
 Ignite the block with flint and steel or a fire charge. The caster moves to a small platform 112 blocks from the target and 84 blocks above it, with a random direction. The DEMO temporarily disables the 10-minute Nuke Clear cooldown. Redstone and dispenser activations run without a caster.
 
 1. The core rises as a golden sphere expands to a radius of 96 blocks. Slowing spreads inward. Near the middle, movement can fall to 2% of normal. The caster is exempt from this strike. Inside the sphere, healing is blocked and each 30 seconds of continuous exposure costs half a heart, even in Creative. As cracks spread, speed and healing return.
-2. An overhead gate releases 1,887 stars from the outside in. They turn into TNT. The center detonates first and the blasts spread outward. Stab strikes advance along four diagonals, pacing the depth of each shaft.
+2. An overhead gate traces each ring in order, releasing 1,887 stars from the outside in. They turn into TNT. The center detonates first and the blasts spread outward. Stab strikes advance along four diagonals, pacing the depth of each shaft.
 3. A miniature orb collects the stars. A hit from inside the sphere during the casting animation can force an early throw and cost the caster four extra hearts. Otherwise the orb passes through the last opening in the new shell before it closes.
 4. The 96-block magic field lasts 15 seconds. Players inside receive the ?????? effect and 10% of normal healing. Magic damage is one heart per second, or half a heart after an early throw. An early throw also suppresses the final stars. The caster is exempt.
-5. After the visual sequence, the platform shrinks for 30 more seconds. Descending within 10 blocks of terrain grants 10 seconds of Slow Falling once. Flying upward cancels the platform and the landing aid.
+5. After the visual sequence, the platform shrinks for 30 more seconds. Descending within 10 blocks of terrain grants 3 seconds of Slow Falling once. Flying upward cancels the platform and the landing aid.
 
 The caster's camera starts automatically. Nearby players inside the sphere can click the chat invitation or run `/betterorbitalstrike watch`. The camera follows the first falling star, then picks up the orb in the caster’s hand and follows it through the last opening in the shell. The casting animation mirrors the main arm. The caster stays centered on the platform during playback. Use the sneak key shown in the bottom right (Left Shift by default) to leave the camera and move freely. The strike continues and the HUD returns to its previous visibility. Use the same mod on both sides.
 
@@ -50,7 +50,7 @@ The caster's camera starts automatically. Nearby players inside the sphere can c
 
 Buried Treasure, Ancient City and End City treasure chests roll independently for one gear and one shard. There is no guaranteed drop after a set number of chests.
 
-Use a Time Clock for a 24-block sphere that slows movement to 32% for up to a minute, with the five-minute cooldown temporarily disabled in the DEMO. It spares its user, allows healing and fades without dealing damage. These durations assume 20 TPS.
+Use a Time Clock for a 24-block sphere that slows movement to 32% for up to a minute, with the five-minute cooldown temporarily disabled in the DEMO. Reusing it replaces your previous clock. It spares its user and allows healing. Each long hand completes one turn in 1,200 ticks before the dial and shell separate into fading pieces. These durations assume 20 TPS.
 
 ## Demo limits
 

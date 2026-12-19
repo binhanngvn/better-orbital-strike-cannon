@@ -79,7 +79,7 @@ abstract class StrikeRendererMixin {
         float closing = Math.max(1, Math.round((scale.z()-closeAt)*100));
         float end = Math.clamp((age-closeAt)/closing,0f,1f);
         float collapse = end*end*(3-2*end);
-        if(closeAt>=40 || model.getPath().equals("arc_cross") || model.getPath().equals("arc_seal"))
+        if((closeAt>=40 && closeAt!=StrikeVfx.ROD_BLAST) || model.getPath().equals("arc_cross") || model.getPath().equals("arc_seal"))
             size=diameter;
         else if (closeAt>0) size *= 1-collapse;
         float angle = switch (model.getPath()) {

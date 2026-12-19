@@ -72,10 +72,13 @@ public final class Stage {
         Random random=new Random(s.key);
         for(int i=0;i<sparks.length;i++)sparks[i]=unit(random);
         if(s.kind==NUKE||s.kind==LAW){glass(random);return;}
-        for(int i=0;i<(s.clockFace()?10:28);i++){
+        // Uniformly oriented twelve o'clock and non-overlapping spherical caps.
+        for(int tries=0;tries<1024&&dials.size()<(s.clockFace()?10:28);tries++){
             Vec3 n=unit(random);
-            Vec3 u=n.cross(unit(random)).normalize();
-            dials.add(new Dial(n,u,n.cross(u),.046+.059*random.nextDouble(),.52+random.nextDouble()));
+            double radius=.064+.055*random.nextDouble();
+            if(abs(n.y)>.975||dials.stream().anyMatch(d->d.n.distanceTo(n)<d.r+radius+.055))continue;
+            Vec3 u=UP.cross(n).normalize();
+            dials.add(new Dial(n,u,n.cross(u),radius,.52+random.nextDouble()));
         }
         // Deform a sphere before splitting the surface, sharing each torn edge.
         int N=23;
@@ -131,14 +134,18 @@ public final class Stage {
                 .add(side.scale(2.8*sin(PI*x)*sin(PI*x))).add(0,sin(x*PI)*4,0);
     }
     public void draw(PoseStack.Pose pose,VertexConsumer out,float t){
-        new Frame(pose,out,t).draw();
+        draw(pose,out,t,Vec3.ZERO);
+    }
+    public void draw(PoseStack.Pose pose,VertexConsumer out,float t,Vec3 eye){
+        new Frame(pose,out,t,eye).draw();
     }
 
     private final class Frame {
         final PoseStack.Pose pose;
         final VertexConsumer out;
         final float t;
-        Frame(PoseStack.Pose pose,VertexConsumer out,float t){this.pose=pose;this.out=out;this.t=t;}
+        final Vec3 eye;
+        Frame(PoseStack.Pose pose,VertexConsumer out,float t,Vec3 eye){this.eye=eye;this.pose=pose;this.out=out;this.t=t;}
         void point(Vec3 p,int color){out.addVertex(pose,(float)p.x,(float)p.y,(float)p.z).setColor(color);}
         void quad(Vec3 a,Vec3 b,Vec3 c,Vec3 d,int color){
             point(a,color);point(b,color);point(c,color);point(d,color);
@@ -302,6 +309,7 @@ public final class Stage {
         }
         void breakGlass(double age,boolean law){
             double show=ease((age+28)/6);
+            double expand=1-.92*pow(1-clamp(t/StrikeVfx.ROD_FLIGHT,0,1),2);
             if(show<=0)return;
             for(Pane pane:panes){
                 double k=clamp((age+pane.spin)/(law?15:21),0,1);
@@ -310,12 +318,12 @@ public final class Stage {
                 double blast=(1-pow(1-k,2))*pane.kick;
                 Vec3 offset=pane.mid.multiply(1,0,1).normalize().scale(blast*(law?26:6))
                         .add(0,blast*(law?13:5)+sin(k*PI)*4,0);
-                Vec3 mid=pane.mid.add(offset);
+                Vec3 mid=pane.mid.multiply(expand,1,expand).add(offset);
                 double angle=k*pane.spin;
-                Vec3 a=mid.add(spin(pane.a.subtract(pane.mid),angle));
-                Vec3 b=mid.add(spin(pane.b.subtract(pane.mid),angle));
-                Vec3 c=mid.add(spin(pane.c.subtract(pane.mid),angle));
-                Vec3 d=mid.add(spin(pane.d.subtract(pane.mid),angle));
+                Vec3 a=mid.add(spin(pane.a.subtract(pane.mid),angle).scale(expand));
+                Vec3 b=mid.add(spin(pane.b.subtract(pane.mid),angle).scale(expand));
+                Vec3 c=mid.add(spin(pane.c.subtract(pane.mid),angle).scale(expand));
+                Vec3 d=mid.add(spin(pane.d.subtract(pane.mid),angle).scale(expand));
                 quad(a,b,c,d,alpha(law?0x581632:0x15235d,lit*(.38+.08*pane.spin+.22*k)));
                 double split=clamp((age-pane.start)/1.45,0,1);
                 if(split<=0)continue;
@@ -394,6 +402,62 @@ public final class Stage {
                 line(p,pos.add(polar(a+.07,r*.81,0)),.012,0xfffccd83);
             }
         }
+        void dial(Dial dial,double r,double crack,double broken){
+            Vec3 n=dial.n,x=dial.u,y=dial.v;
+            double size=dial.r*r;
+            Vec3 p=n.scale(r+.08);
+            // Keep the far hemisphere from projecting through the glass.
+            if(eye.lengthSqr()>r*r){
+                if(n.dot(eye)<r)return;
+            }else{
+                n=n.scale(-1);
+                x=x.scale(-1);
+            }
+            for(int i=0;i<12;i++){
+                // Each wedge takes its own section of the glass, bezel and minute ticks.
+                double a=i*TAU/12;
+                double seed=sin((i+1)*dial.rate*197);
+                double q=clamp(broken*(1.24+.22*seed),0,1);
+                double opacity=1-ease(q);
+                if(opacity<=0)continue;
+                Vec3 radial=spoke(x,y,a+PI/12,1);
+                Vec3 center=p.add(radial.scale(size*.57));
+                Vec3 offset=radial.scale(q*size*(.9+.45*seed))
+                        .add(n.scale(q*size*(1.4+seed))).add(0,-size*q*q*1.8,0);
+                Vec3 u=spin(x,q*seed*3),v=spin(y,q*seed*3);
+                Vec3 origin=center.add(offset).subtract(spoke(u,v,a+PI/12,size*.57));
+                Vec3 inner=origin.add(spoke(u,v,a,size*.105));
+                Vec3 rim=origin.add(spoke(u,v,a,size));
+                if(crack>.22+.16*seed){
+                    line(inner,inner.lerp(rim,ease((crack-.22-.16*seed)*3)),size*.012,alpha(ICE,opacity));
+                }
+                for(int j=0;j<5;j++){
+                    double b=a+j*TAU/60;
+                    Vec3 dir=spoke(u,v,b,size),next=spoke(u,v,b+TAU/60,size);
+                    Vec3 outer=origin.add(dir),other=origin.add(next);
+                    quad(origin,outer,other,origin,alpha(0x221639,(.58+.13*seed)*opacity));
+                    quad(origin.add(dir.scale(.84)),outer,other,origin.add(next.scale(.84)),
+                            alpha(0xba6723,.56*opacity));
+                    line(outer,other,.019*size,alpha(GOLD,opacity));
+                    line(origin.add(dir.scale(.84)),origin.add(next.scale(.84)),.008*size,alpha(0xffffdf97,opacity));
+                    line(origin.add(dir.scale(j==0?.68:.89)),origin.add(dir.scale(.96)),
+                            size*(j==0?.021:.009),alpha(j==0&&i%3==0?ICE:0xffffefbb,opacity));
+                }
+                if(q>0&&i%2==0)star(center.add(offset),size*.097*opacity,a+q*4,GOLD,a);
+            }
+            double hand=minuteAngle(min(t,s.clockFace()?1200:s.fracture+THROW));
+            for(int i=0;i<2;i++){
+                double a=PI/2-(i==0?hand:hand/60+PI/3);
+                Vec3 hub=p.add(n.scale(size*(.045+i*.04))).add(y.scale((i==0?1:-1)*broken*size));
+                Vec3 arm=spoke(x,y,a+broken*(i==0?3:-4),size*(i==0?.82:.51));
+                Vec3 wing=spoke(x,y,a+PI/2,size*(i==0?.031:.055));
+                Vec3 tip=hub.add(arm),base=hub.subtract(arm.scale(.18));
+                int tone=alpha(i==0?0xffd7ffff:GOLD,1-broken);
+                quad(base,hub.add(wing),tip,hub.subtract(wing),tone);
+                line(base,tip,size*.017,tone);
+            }
+            loop(p.add(n.scale(size*.1)),x,y,size*.088,size*.024,16,alpha(GOLD,1-broken));
+        }
         void domain(){
             boolean clock=s.clockFace();
             double u=clamp(t/(clock?16:50),0,1);
@@ -404,48 +468,23 @@ public final class Stage {
             if(broken>=1)return;
             for(Chip h:chips){
                 Vec3 mid=h.middle.scale(r);
-                double fly=clock?0:broken*(.52+abs(h.spin)*.36);
-                Vec3 c=mid.scale(1+fly*.44).add(0,-fly*fly*6,0);
+                double fly=broken*(clock?.38:.76)*(.52+abs(h.spin)*.36);
+                Vec3 c=mid.scale(1+fly*.64).add(0,-fly*fly*r*.23,0);
                 Vec3 a=c.add(spin(h.a.scale(r).subtract(mid),h.spin*fly));
                 Vec3 b=c.add(spin(h.b.scale(r).subtract(mid),h.spin*fly));
                 Vec3 d=c.add(spin(h.c.scale(r).subtract(mid),h.spin*fly));
-                quad(a,b,d,d,alpha(GOLD,(.036+broken*.39)*(1-broken)));
+                quad(a,b,d,d,alpha(GOLD,(.048+k*.083+broken*.68)*(1-broken)));
                 if(k*k>h.delay){
                     Vec3 edge=a.lerp(b,clamp((k*k-h.delay)*15,0,1));
                     line(a,edge,r*.0014,alpha(GOLD,1-broken));
-                    line(a,d,r*.0008,alpha(0xfffff6db,1-broken));
-                }
-            }
-            if(broken>0){
-                for(Dial dial:dials){
-                    for(int i=0;i<12;i++){
-                        double f=i*TAU/12+dial.rate;
-                        Vec3 v=dial.u.scale(cos(f)).add(dial.v.scale(sin(f)));
-                        Vec3 a=dial.n.scale(r).add(v.scale(dial.r*r+broken*(s.clockFace()?1:10)*dial.rate));
-                        line(a,a.add(spin(v,f*broken).scale(dial.r*r*.32)),.105,alpha(GOLD,1-broken));
+                    line(a,d,r*.0013,alpha(0xfffff6db,1-broken));
+                    if(broken>0){
+                        line(b,d,r*.0015,alpha(0xffffbd6b,1-broken));
+                        if(h.spin>1.25)star(c,r*.012*(1-broken),h.spin+broken*3,GOLD,h.spin);
                     }
                 }
-                return;
             }
-            for(Dial dial:dials){
-                Vec3 p=dial.n.scale(r+.08),x=dial.u,y=dial.v;double size=dial.r*r;
-                loop(p,x,y,size,size*.018,72,GOLD);
-                loop(p,x,y,size*.85,size*.009,64,0xffe39844);
-                loop(p,x,y,size*.1,size*.018,20,ICE);
-                for(int tick=0;tick<60;tick++)if(tick%5!=0){
-                    Vec3 spoke=spoke(x,y,tick*TAU/60,size);
-                    line(p.add(spoke.scale(.93)),p.add(spoke.scale(.975)),size*.008,0xffffe5a0);
-                }
-                for(int i=0;i<12;i++){
-                    Vec3 arm=x.scale(cos(TAU*i/12)).add(y.scale(sin(TAU*i/12))).scale(size);
-                    line(p.add(arm.scale(.7)),p.add(arm.scale(.93)),size*.022,GOLD);
-                }
-                for(int i=0;i<2;i++){
-                    double a=(t*.008+14*k*k*k)*dial.rate*(i==0?1:-.27);
-                    Vec3 arm=x.scale(cos(a)).add(y.scale(sin(a))).scale(size*(i==0?.83:.54));
-                    line(p.subtract(arm.scale(.16)),p.add(arm),size*.028,0xffffefb9);
-                }
-            }
+            for(Dial dial:dials)dial(dial,r,k,broken);
             if(!clock&&t>=50){
                 double front=24*sqrt(max(0,1-(t-50)/96));
                 for(int i=24;i>=max(1,front);i--){

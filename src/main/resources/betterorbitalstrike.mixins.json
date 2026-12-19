@@ -6,6 +6,7 @@
     "DragonDeathMixin",
     "FieldHealingMixin",
     "TemporalLevelMixin",
+    "TemporalItemMixin",
     "TemporalMoveMixin",
     "TemporalHitMixin",
     "OrbitalTntMixin",

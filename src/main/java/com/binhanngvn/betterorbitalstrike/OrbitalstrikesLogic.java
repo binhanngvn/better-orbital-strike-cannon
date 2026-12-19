@@ -72,12 +72,6 @@ public class OrbitalstrikesLogic {
         }
     }
 
-    static int spread(int count,long averageNanos) {
-        // Bound the final delay and choose the size once so the portal stays in sync.
-        int perTick = averageNanos >= 40_000_000 ? 20 : averageNanos >= 22_000_000 ? 26 : 32;
-        return (count-1)/perTick;
-    }
-
     public static void spawnNuke(ServerLevel world, BlockPos center, ServerPlayer player) {
         award(world, player, "nuke_shot");
         rain(world, center, player, 50, 14, false);
@@ -95,45 +89,16 @@ public class OrbitalstrikesLogic {
         Set<ChunkPos> chunks = new HashSet<>();
         double cx = center.getX() + .5, cz = center.getZ() + .5;
         var random = world.getRandom();
-        // A randomized point in every sector keeps the disk filled. Only two
-        // neighbouring bands can overlap. Reject a third close neighbour.
-        int previous = 0;
-        Set<Drop> paired = new HashSet<>();
-        for (int ring = 0; ring <= rings; ring++) {
-            int start = drops.size();
-            double phase = random.nextDouble() * Math.TAU;
-            int samples = Math.max(1, (int)Math.round(Math.TAU * ring));
-            for (int i = 0; i < samples; i++) {
-                Drop drop;
-                for (int attempt = 0; ; attempt++) {
-                    double jitter = attempt < 8 ? 1 : 0;
-                    double offset = ring == 0 ? 0 : (random.nextDouble() - .5) * .86 * jitter;
-                    double r = radius * (ring + (ring == rings ? -Math.abs(offset) : offset)) / rings;
-                    double a = phase + Math.TAU * (i + jitter * (random.nextDouble() - .5)) / samples;
-                    drop = new Drop(cx + r * Math.cos(a), cz + r * Math.sin(a));
-                    Drop near = null;
-                    boolean crowded = false;
-                    for (int k = previous; k < drops.size(); k++) {
-                        Drop other = drops.get(k);
-                        double dx = drop.x - other.x, dz = drop.z - other.z;
-                        if (dx * dx + dz * dz >= 1.44) continue;
-                        if (near != null || paired.contains(other)) {
-                            crowded = true;
-                            break;
-                        }
-                        near = other;
-                    }
-                    if (crowded && attempt < 8) continue;
-                    if (near != null) {
-                        paired.add(drop);
-                        paired.add(near);
-                    }
-                    break;
-                }
+        for(int ring=0;ring<=rings;ring++){
+            double phase=random.nextDouble()*Math.TAU;
+            int count=Math.max(1,(int)Math.round(Math.TAU*ring));
+            double r=radius*ring/(double)rings;
+            for(int i=0;i<count;i++){
+                double a=Sequence.angle(phase,i,count,random.nextDouble());
+                Drop drop=new Drop(cx+r*Math.cos(a),cz+r*Math.sin(a));
                 drops.add(drop);
-                chunks.add(new ChunkPos((int)Math.floor(drop.x) >> 4, (int)Math.floor(drop.z) >> 4));
+                chunks.add(new ChunkPos((int)Math.floor(drop.x)>>4,(int)Math.floor(drop.z)>>4));
             }
-            previous = start;
         }
         prepare(world, center, player, radius, drops, chunks, 0, null, null);
     }
@@ -168,12 +133,11 @@ public class OrbitalstrikesLogic {
             }
         }
         if (stopPreview != null) stopPreview.run();
-        int spread = spread(drops.size(),world.getServer().getAverageTickTimeNanos());
         // Reserve roughly three depth levels per shaft per tick. Fit taller neighbouring
         // terrain into the same window so the following wave never overlaps this one.
         int slots = Math.clamp((center.getY()-world.getMinY())/6+1,4,32);
         if(clear)Temporal.plan(sequence,StrikeVfx.CHARGE+waited,slots);
-        int keepAlive = clear ? sequence.field()+20 : spread+StrikeVfx.FLIGHT+20;
+        int keepAlive = clear ? sequence.field()+20 : StrikeVfx.ROD_BLAST+10;
         for (int tick = 20; tick <= keepAlive; tick += 20) {
             StrikeClock.after(world, tick, () -> hold(world, chunks));
         }
@@ -200,26 +164,36 @@ public class OrbitalstrikesLogic {
             StrikeClock.after(world,sequence.seal-portal,()->OrbitalStrikes.spawnStabRingWave(world,center,player,slots));
             StrikeClock.after(world,sequence.field()-portal,()->ArcaneField.create(world,center,sequence));
         } else {
-            Temporal.start(world,center,player,radius==50?Sequence.NUKE:Sequence.LAW,44+spread+66);
-            StrikeVfx.LIVE.show(world, center, radius, spread);
-            release(world, center, player, drops,spread);
+            Temporal.start(world,center,player,radius==50?Sequence.NUKE:Sequence.LAW,StrikeVfx.ROD_BLAST+66);
+            StrikeVfx.LIVE.show(world, center, radius);
+            release(world, center, player, drops);
         }
     }
 
-    private static void release(ServerLevel world, BlockPos center, ServerPlayer player, List<Drop> drops,int spread) {
-        // The clicked block defines a single horizontal release plane and a common first detonation.
-        // At -3.2 blocks/tick TNT crosses its top face on tick 24.
-        double y = center.getY() + 71.5;
-        int i=0;
-        for (Drop drop : drops) {
-            var tnt = new StrikeTnt(world, drop.x, y, drop.z, player) {
-                // Earlier detonations must not throw the remaining drops out of their sectors.
-                @Override public boolean ignoreExplosion(Explosion explosion) { return true; }
+    private static void release(ServerLevel world, BlockPos center, ServerPlayer player, List<Drop> drops) {
+        // The ballistic arc follows vanilla TNT drag. Reset to the exact circle on
+        // the landing tick, including when a fluid has diverted the visual trajectory.
+        int ticks=StrikeVfx.ROD_FLIGHT;
+        double drag=.98,travel=(1-Math.pow(drag,ticks))/(1-drag);
+        double vy=-(70.5-1.96*(ticks-travel))/travel+.04;
+        double cx=center.getX()+.5,cz=center.getZ()+.5;
+        for(Drop drop:drops){
+            double dx=drop.x-cx,dz=drop.z-cz;
+            var tnt=new StrikeTnt(world,cx+dx*.08,center.getY()+71.5,cz+dz*.08,player){
+                @Override public boolean ignoreExplosion(Explosion explosion){return true;}
+                @Override public void tick(){
+                    super.tick();
+                    if(getFuse()==StrikeVfx.ROD_HOLD){
+                        setPos(drop.x,center.getY()+1,drop.z);
+                        setDeltaMovement(0,0,0);
+                        setNoGravity(true);
+                    }
+                }
             };
+            tnt.noPhysics=true;
             ((TntPower)tnt).betterorbitalstrike$power(6f);
-            tnt.addTag("betterorbitalstrike.falling");
-            tnt.setFuse(StrikeVfx.FLIGHT + 20 + i++ * (spread+1) / drops.size());
-            tnt.setDeltaMovement(0, -3.2, 0);
+            tnt.setFuse(StrikeVfx.ROD_BLAST);
+            tnt.setDeltaMovement(.92*dx/travel,vy,.92*dz/travel);
             world.addFreshEntity(tnt);
         }
     }

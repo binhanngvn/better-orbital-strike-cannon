@@ -28,12 +28,17 @@ public final class Sequence {
     public int field(){return fracture+THROW+BUILD;}
     private final int[] at=new int[25];
     public int part(int i){return i==0?core:at[i];}
+    // One random phase per circle. Bounded angular jitter leaves a gap even at the seam.
+    public static double angle(double phase,int j,int count,double draw){
+        return phase+Math.TAU*(j+(j==0?0:(draw-.5)*.72))/count;
+    }
+    public static double minuteAngle(float ticks){return Math.TAU*ticks/1200.;}
     private void layout(){
         Random rand=new Random(key);
         int[] start=new int[25];int t=FIRST;
         for(int i=24;i>0;i--){
             start[i]=t;
-            t+=3+Math.round(11*i*i/576f)+(i==24?26:i==23?9:0);
+            t+=10+Math.round(19*i*i/576f)+(i==24?11:0);
             at[i]=t;
         }
         core=t+15;impact=core+FALL;
@@ -42,9 +47,10 @@ public final class Sequence {
             double phase=rand.nextDouble()*Math.TAU;
             int delay=(int)Math.round(86*Math.pow(i/24.,.80));
             for(int j=0;j<count;j++){
-                double r=i==0?0:Math.min(96,4*i+(j==0?0:(rand.nextDouble()-.5)*2.72));
-                double a=phase+Math.TAU*(j+(j==0?0:(rand.nextDouble()-.5)*.66))/count;
-                float birth=i==0?t:start[i]+(j==0?0:(at[i]-start[i])*(.12f+.8f*j/count));
+                double r=4*i;
+                double a=angle(phase,j,count,rand.nextDouble());
+                int begin=start[i]+(i==24?0:3);
+                float birth=i==0?t:begin+(at[i]-begin-2)*j/(float)count;
                 drops.add(new Drop(r*Math.cos(a),r*Math.sin(a),i,birth,i==0?core:at[i],impact+delay+(int)(j/26)));
             }
         }

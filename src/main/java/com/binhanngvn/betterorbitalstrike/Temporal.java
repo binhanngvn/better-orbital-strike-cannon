@@ -65,7 +65,14 @@ public final class Temporal {
     static void stop(ServerLevel w,Sequence s){
         s.end=s.age;broadcast(w,s,STOP);landed.remove(s.key);invited.remove(s.key);
     }
-    static void clock(ServerPlayer p){start((ServerLevel)p.level(),p.blockPosition(),p,CLOCK,1220);}
+    static void clock(ServerPlayer p){
+        var w=(ServerLevel)p.level();
+        for(var old:List.copyOf(list(w)))if(old.kind==CLOCK&&old.owner==p.getId()){
+            stop(w,old);
+            list(w).remove(old);
+        }
+        start(w,p.blockPosition(),p,CLOCK,1220);
+    }
     private static float yaw(Vec3 v){return (float)Math.toDegrees(Math.atan2(-v.x,v.z));}
     static void register(){
         ServerLifecycleEvents.SERVER_STOPPED.register(server->{live.clear();credit.clear();exposure.clear();landed.clear();invited.clear();});
@@ -119,7 +126,7 @@ public final class Temporal {
             for(int x=0;x<=1;x++)for(int z=0;z<=1;z++)
                 top=Math.max(top,w.getHeight(Heightmap.Types.MOTION_BLOCKING,(int)Math.floor(p.getX()-.5)+x,(int)Math.floor(p.getZ()-.5)+z));
             if(top>w.getMinY()&&p.getY()-top<=10){
-                p.addEffect(new MobEffectInstance(MobEffects.SLOW_FALLING,200,0,false,true,true));
+                p.addEffect(new MobEffectInstance(MobEffects.SLOW_FALLING,60,0,false,true,true));
                 p.resetFallDistance();landed.put(s.key,true);
             }
         }
@@ -155,7 +162,7 @@ public final class Temporal {
         return speed;
     }
     public static boolean skip(Entity e){
-        if(e instanceof Player||e instanceof AscendingTntEntity||e instanceof Display||e instanceof OrbitalstrikesLogic.StrikeTnt t&&t.clear)return false;
+        if(e instanceof Player||e instanceof net.minecraft.world.entity.item.ItemEntity||e instanceof AscendingTntEntity||e instanceof Display||e instanceof OrbitalstrikesLogic.StrikeTnt t&&t.clear)return false;
         if(list(e.level()).isEmpty())return false;
         if(e instanceof LivingEntity l)damage(l);
         double rate=speed(e);if(rate>=1)return false;

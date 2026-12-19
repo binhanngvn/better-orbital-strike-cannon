@@ -3,14 +3,15 @@ package com.binhanngvn.betterorbitalstrike.client;
 import net.minecraft.resources.Identifier;
 
 public enum Insignia {
-    STRIKE("Strike",0xff65eaff), FUSION("Fusion",0xffffad55), TIME("Time",0xffffdf8c),
-    ECLIPSE("Eclipse",0xffc694ff), DRAGON("Dragon",0xffff809e);
+    STRIKE(0xff65eaff), FUSION(0xffffad55), TIME(0xffffdf8c),
+    ECLIPSE(0xffc694ff), DRAGON(0xffff809e);
 
     public final int color;
     public final Identifier toast,locked,earned;
-    private final String caption;
-    Insignia(String name,int color){
-        caption=name;
+    public static Identifier title(String text){
+        return sprite("title_"+Integer.toHexString(text.hashCode()));
+    }
+    Insignia(int color){
         this.color=color;
         toast=sprite("toast"+ordinal());
         locked=sprite("badge"+ordinal()+"_0");
@@ -24,17 +25,6 @@ public enum Insignia {
         if(id.startsWith("time_"))return TIME;
         if(id.startsWith("tnt_"))return FUSION;
         return id.equals("kill_ender_dragon")?DRAGON:ECLIPSE;
-    }
-    public String label(String id){
-        return caption+"  /  "+switch(id){
-            case "first_stab_shot","tnt_x9","time_shard","nuke_clear" -> "I";
-            case "first_nuke_shot","tnt_x18","time_gear","fracture" -> "II";
-            case "first_lawnuke_shot","time_clock" -> "III";
-            case "time_stop" -> "IV";
-            case "constellation" -> "Nova";
-            case "panic" -> "Rift";
-            default -> "End";
-        };
     }
     public static float reveal(long ms,int start,int duration){
         float t=Math.clamp((ms-start)/(float)duration,0f,1f);
@@ -50,7 +40,7 @@ public enum Insignia {
                 pen.draw(x-1,y-1,x+1,y+1,white);
             }
         }
-        if(ms<760){
+        if(ms>100&&ms<585){
             int tail=Math.max(30,edge-25);
             pen.draw(tail,1,edge,2,color);
             pen.draw(tail,30,edge,31,color);

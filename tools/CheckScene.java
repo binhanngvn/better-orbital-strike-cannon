@@ -34,10 +34,19 @@ public final class CheckScene {
                 check(s.drops.size()==1887);
                 for(var d:s.drops){
                     check(d.appear()<d.release()&&d.release()+24<=d.explode());
-                    check(Math.hypot(d.x(),d.z())<=96.001);
+                    check(Math.abs(Math.hypot(d.x(),d.z())-4*d.ring())<1e-6);
                     if(d.ring()==0)check(d.explode()==s.impact);
                 }
-                for(int i=24;i>0;i--)check(s.part(i)<s.part(i-1));
+                for(int i=24;i>0;i--){
+                    int ring=i;
+                    var band=s.drops.stream().filter(x->x.ring()==ring).toList();
+                    check(band.get(band.size()-1).appear()-band.get(0).appear()>3);
+                    for(int j=0;j<band.size();j++){
+                        var a=band.get(j);var b=band.get((j+1)%band.size());
+                        check(Math.hypot(a.x()-b.x(),a.z()-b.z())>1);
+                    }
+                    check(s.part(i)<s.part(i-1));
+                }
                 for(int t:new int[]{2,80,94,118,242,540,590,619,645,675,704,712,715})
                     check(sample(stage,s,t)>0);
                 check(sample(stage,s,s.field()-1)>200000);
@@ -71,6 +80,7 @@ public final class CheckScene {
                     check(sample(stage,s,s.field()+1100)==0);
                 }
             }else if(s.clockFace()){
+                check(minuteAngle(0)==0&&minuteAngle(600)==Math.PI&&minuteAngle(1200)==Math.TAU);
                 for(int t:new int[]{5,240,1165,1207})check(sample(stage,s,t)>0);
                 check(sample(stage,s,1221)==0);
             }else{

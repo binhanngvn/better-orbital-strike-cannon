@@ -22,7 +22,7 @@ Add the name after `/betterorbitalstrike vfx`, for example `/betterorbitalstrike
 | `temporal_domain` | The golden sphere, clock faces and fracture phase, including the star release |
 | `starfall` | The star sequence up to the end of the rain |
 | `assembly` | Orb transfer and panel assembly, with the last panel closing behind the orb |
-| `time_clock` | The smaller Time Clock sphere and its quiet fade |
+| `time_clock` | The smaller Time Clock sphere, full minute sweep and glass breakup |
 | `charge` | The spinning core at the start |
 | `portal` | LawNuke ring in the sky, 72 blocks above the center |
 | `gate` | The portal opening layer, shown on its own at the selected position |

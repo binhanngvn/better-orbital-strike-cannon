@@ -25,15 +25,22 @@ abstract class ToastMixin {
         badge.animate(g::fill,ms);
         badge.unlock(g::fill,ms,edge);
         g.item(info.getIcon().create(),8,8);
-        g.text(font,badge.label(id),34,5,badge.color);
         String title=info.getTitle().getString();
-        float scale=Math.min(1f,120f/Math.max(1,font.width(title)));
-        g.pose().pushMatrix();
-        float titleIn=Insignia.reveal(ms,230,350);
-        g.pose().translate(34,17+3*(1-titleIn));
-        g.pose().scale(scale,scale);
-        g.text(font,title,0,0,((int)(titleIn*255)<<24)|0xf8f6ff);
-        g.pose().popMatrix();
+        var art=Insignia.title(title);
+        var resource=net.minecraft.resources.Identifier.fromNamespaceAndPath(art.getNamespace(),
+                "textures/gui/sprites/"+art.getPath()+".png");
+        float titleIn=Insignia.reveal(ms,185,370);
+        if(net.minecraft.client.Minecraft.getInstance().getResourceManager().getResource(resource).isPresent()){
+            g.blitSprite(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED,art,34,13,120,13,
+                    ((int)(titleIn*255)<<24)|0xffffff);
+        }else{
+            float scale=Math.min(1f,119f/Math.max(1,font.width(title)));
+            g.pose().pushMatrix();
+            g.pose().translate(34,16);
+            g.pose().scale(scale,scale);
+            g.text(font,title,0,0,((int)(titleIn*255)<<24)|0xf8f6ff);
+            g.pose().popMatrix();
+        }
         g.disableScissor();
     }
 }
